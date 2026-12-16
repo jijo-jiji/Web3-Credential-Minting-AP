@@ -63,3 +63,63 @@ export interface DashboardFilters {
   /** Product code, or null for all products. */
   product: string | null;
 }
+
+/** Status of a record import (UC004): Ready (checked, not started), Importing, then Done or Failed. */
+export type ImportStatus = "Ready" | "Importing" | "Done" | "Failed";
+
+/** The columns every import file needs (REQ_F202), in the order the import page shows them. */
+export const IMPORT_COLUMNS = ["logger_id", "product_code", "location", "timestamp", "temperature_c"] as const;
+export type ImportColumn = (typeof IMPORT_COLUMNS)[number];
+
+export interface ImportPreviewRow {
+  /** The row's number in the spreadsheet: the column names are row 1. */
+  row: number;
+  /** The five values as text, as in the file. */
+  values: Record<ImportColumn, string>;
+  /** Why the row would be rejected, or "" if it's fine. */
+  problem: string;
+}
+
+/** Response of the endpoints under /api/v1/records/imports/ (UC004). */
+export interface RecordImport {
+  id: number;
+  file_name: string;
+  /** In bytes. */
+  file_size: number;
+  status: ImportStatus;
+  /** The name of the operator who uploaded the file. */
+  uploaded_by: string;
+  /** The file's other columns, which aren't imported. */
+  ignored_columns: string[];
+  /** The first 10 rows. */
+  preview: ImportPreviewRow[];
+  /** About how many rows the file has, or null if the file doesn't say. */
+  rows_expected: number | null;
+  rows_done: number;
+  /** New readings saved, Pending Seal. */
+  saved: number;
+  /** Rows skipped because the reading was already saved (REQ_F203). */
+  duplicates: number;
+  /** Rows not saved, each listed with its reason (REQ_F202). */
+  rejected: number;
+  /** Why the import failed, or "". */
+  error: string;
+  /** ISO 8601 with +08:00. */
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface RejectedRow {
+  row: number;
+  reason: string;
+  values: Record<ImportColumn, string>;
+}
+
+/** Response of GET /api/v1/records/imports/<id>/rejected-rows/?page=N: 25 rows to a page. */
+export interface RejectedRowsPage {
+  count: number;
+  page: number;
+  page_size: number;
+  results: RejectedRow[];
+}

@@ -32,7 +32,7 @@ urlpatterns = [
     path('api/health/', health, name='health'),
     path('admin/', admin.site.urls),
     path('api/v1/', include('credential_api.urls')), # This routes to your new file
-    # Immutal's FYP endpoints: dashboard/summary/, products/ and me/
+    # Immutal's FYP endpoints: dashboard/summary/, products/, me/ and records/imports/
     path('api/v1/', include('coldchain.urls')),
     # DRF's login page, for logging in while developing, until the login screen (UC002) exists
     path('api-auth/', include('rest_framework.urls')),

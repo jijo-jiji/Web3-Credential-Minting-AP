@@ -19,6 +19,9 @@ google_credentials.json
 # Databases
 *.sqlite3
 
+# Uploaded import files (UC004), kept only while they import
+media/
+
 # Django-specific logs/cache
 *.log
 local_settings.py

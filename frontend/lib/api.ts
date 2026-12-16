@@ -2,7 +2,13 @@
 // data to the real API is one setting: NEXT_PUBLIC_USE_MOCK=false.
 
 import { MOCK_PRODUCTS, mockDashboardSummary, type MockScenario } from "./mock";
-import type { DashboardFilters, DashboardSummary, Product } from "./types";
+import type {
+  DashboardFilters,
+  DashboardSummary,
+  Product,
+  RecordImport,
+  RejectedRowsPage,
+} from "./types";
 
 export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
 
@@ -10,9 +16,32 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** Django's answer, such as {"file": ["Choose a .csv or .xlsx file."]}, if it sent one. */
+    readonly body: unknown = null,
   ) {
     super(message);
   }
+}
+
+/**
+ * The message Django gave for a form field, such as "file", or its general "detail"
+ * message when no field is named. Null if the error has neither.
+ */
+export function errorMessage(error: unknown, field = "detail"): string | null {
+  if (!(error instanceof ApiError) || typeof error.body !== "object" || error.body === null) return null;
+  const value = (error.body as Record<string, unknown>)[field];
+  if (Array.isArray(value) && typeof value[0] === "string") return value[0];
+  return typeof value === "string" ? value : null;
+}
+
+async function apiError(method: string, path: string, response: Response): Promise<ApiError> {
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    // Not JSON, for example a proxy error page.
+  }
+  return new ApiError(`${method} ${path} failed with ${response.status}`, response.status, body);
 }
 
 async function getJson<T>(path: string): Promise<T> {
@@ -22,10 +51,28 @@ async function getJson<T>(path: string): Promise<T> {
     headers: { Accept: "application/json" },
     cache: "no-store",
   });
-  if (!response.ok) {
-    throw new ApiError(`GET ${path} failed with ${response.status}`, response.status);
-  }
+  if (!response.ok) throw await apiError("GET", path, response);
   return (await response.json()) as T;
+}
+
+/**
+ * Django refuses a POST or DELETE made with the session cookie unless it also carries the
+ * CSRF token from the csrftoken cookie, so that another website can't send one for the user.
+ */
+function csrfToken(): string {
+  const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
+async function send<T>(method: "POST" | "DELETE", path: string): Promise<T | null> {
+  const response = await fetch(path, {
+    method,
+    credentials: "include",
+    headers: { Accept: "application/json", "X-CSRFToken": csrfToken() },
+    cache: "no-store",
+  });
+  if (!response.ok) throw await apiError(method, path, response);
+  return response.status === 204 ? null : ((await response.json()) as T);
 }
 
 /** The six dashboard figures for one day, and optionally one product (REQ_F702). */
@@ -44,4 +91,60 @@ export async function getDashboardSummary(
 export async function getProducts(): Promise<Product[]> {
   if (USE_MOCK) return MOCK_PRODUCTS;
   return getJson<Product[]>("/api/v1/products/");
+}
+
+// ---------- Record import (UC004). It needs the real API: there is no mock. ----------
+
+const IMPORTS = "/api/v1/records/imports/";
+
+/**
+ * Uploads a .csv or .xlsx file for checking (REQ_F201). The answer has its first 10 rows;
+ * nothing is saved until startImport. Uses XMLHttpRequest rather than fetch, because only it
+ * reports how much of a big file has been sent.
+ */
+export function uploadImportFile(file: File, onProgress?: (percent: number) => void): Promise<RecordImport> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", IMPORTS);
+    request.withCredentials = true;
+    request.responseType = "json";
+    request.setRequestHeader("Accept", "application/json");
+    request.setRequestHeader("X-CSRFToken", csrfToken());
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    request.onload = () => {
+      if (request.status === 201) resolve(request.response as RecordImport);
+      else reject(new ApiError(`POST ${IMPORTS} failed with ${request.status}`, request.status, request.response));
+    };
+    request.onerror = () => reject(new ApiError(`POST ${IMPORTS} got no answer`, 0));
+    const form = new FormData();
+    form.append("file", file);
+    request.send(form);
+  });
+}
+
+/** An import's status, progress and counts. Poll it while the import runs (REQ_NF02). */
+export function getImport(id: number): Promise<RecordImport> {
+  return getJson<RecordImport>(`${IMPORTS}${id}/`);
+}
+
+/** Starts saving the file's rows as readings, in the background. */
+export async function startImport(id: number): Promise<RecordImport> {
+  return (await send<RecordImport>("POST", `${IMPORTS}${id}/start/`)) as RecordImport;
+}
+
+/** Removes an import that hasn't started, with its uploaded file. */
+export async function cancelImport(id: number): Promise<void> {
+  await send("DELETE", `${IMPORTS}${id}/`);
+}
+
+/** One page of 25 rejected rows, each with its reason (REQ_F202). */
+export function getRejectedRows(id: number, page: number): Promise<RejectedRowsPage> {
+  return getJson<RejectedRowsPage>(`${IMPORTS}${id}/rejected-rows/?page=${page}`);
+}
+
+/** Where the browser downloads every rejected row as a CSV file. */
+export function rejectedRowsCsvUrl(id: number): string {
+  return `${IMPORTS}${id}/rejected-rows.csv`;
 }

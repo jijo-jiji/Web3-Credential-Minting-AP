@@ -1,9 +1,13 @@
 """Immutal's data model (SRS Appendix B).
 
-Only the models the operator dashboard (UC022) needs exist so far. The other SRS entities
-(ReceiverOrganisation, TemperatureRule, ExcursionCase, CorrectiveAction, Shipment, Handover,
-DeliveryConfirmation, Alert and AuditLog) come with their own modules.
+Only the models the operator dashboard (UC022) and record import (UC004) need exist so far.
+The other SRS entities (ReceiverOrganisation, TemperatureRule, ExcursionCase, CorrectiveAction,
+Shipment, Handover, DeliveryConfirmation, Alert and AuditLog) come with their own modules.
+RecordImport and ImportRejectedRow aren't SRS entities: they keep track of one imported file.
 """
+
+import uuid
+from pathlib import Path
 
 from django.conf import settings
 from django.db import models
@@ -203,3 +207,83 @@ class Record(models.Model):
 
     def __str__(self) -> str:
         return f"{self.get_record_type_display()} {self.pk}"
+
+
+def _import_upload_path(record_import: "RecordImport", file_name: str) -> str:
+    """Where an uploaded file waits: a random name, so two uploads never clash."""
+    return f"imports/{uuid.uuid4().hex}{Path(file_name).suffix.lower()}"
+
+
+class RecordImport(models.Model):
+    """One .csv or .xlsx file of readings that an operator imports (UC004).
+
+    The file is checked and previewed when it is uploaded, then imported in the background once
+    the operator starts it (REQ_NF02). The counts say what happened to its rows: saved, skipped
+    because the reading was already saved (REQ_F203), or rejected (REQ_F202).
+    """
+
+    class Status(models.TextChoices):
+        # Ready: checked and waiting for the operator to start it. Then Importing, which ends in
+        # Done, or Failed if the import stopped (the readings saved until then are kept).
+        READY = "Ready", "Ready"
+        IMPORTING = "Importing", "Importing"
+        DONE = "Done", "Done"
+        FAILED = "Failed", "Failed"
+
+    company = models.ForeignKey(Company, on_delete=models.PROTECT, related_name="record_imports")
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="record_imports"
+    )
+    file = models.FileField(
+        upload_to=_import_upload_path, blank=True, help_text="Deleted when the import ends."
+    )
+    file_name = models.CharField(max_length=255, help_text="The file's name on the operator's computer.")
+    file_size = models.PositiveBigIntegerField(help_text="In bytes.")
+    columns = models.JSONField(default=list, help_text="The column names in the file's first row.")
+    preview = models.JSONField(default=list, help_text="The first 10 rows, for the import page.")
+    rows_expected = models.PositiveIntegerField(
+        null=True, blank=True, help_text="About how many rows the file has, for the progress bar."
+    )
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.READY)
+    rows_done = models.PositiveIntegerField(default=0)
+    saved_count = models.PositiveIntegerField(default=0, help_text="New readings saved.")
+    duplicate_count = models.PositiveIntegerField(
+        default=0, help_text="Rows skipped because the reading was already saved (REQ_F203)."
+    )
+    rejected_count = models.PositiveIntegerField(
+        default=0, help_text="Rows not saved, each listed with its reason (REQ_F202)."
+    )
+    error = models.TextField(blank=True, help_text="Why the import failed, in plain words.")
+    created_at = models.DateTimeField(default=timezone.now)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    # The import moves this on after each batch of rows. If it stops moving, the import stopped.
+    updated_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"Import {self.pk}: {self.file_name} ({self.status})"
+
+
+class ImportRejectedRow(models.Model):
+    """A row of an imported file that wasn't saved, and why (REQ_F202)."""
+
+    record_import = models.ForeignKey(
+        RecordImport, on_delete=models.CASCADE, related_name="rejected_rows"
+    )
+    row_number = models.PositiveIntegerField(
+        help_text="As the spreadsheet numbers it: the column names are row 1."
+    )
+    reason = models.TextField()
+    values = models.JSONField(help_text="The row's five required values, as text, as in the file.")
+
+    class Meta:
+        ordering = ["record_import", "row_number"]
+        indexes = [
+            models.Index(fields=["record_import", "row_number"], name="rejected_row_import_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return f"Row {self.row_number} of import {self.record_import_id}"

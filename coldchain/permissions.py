@@ -34,3 +34,9 @@ class IsOperator(BasePermission):
     def has_permission(self, request, view) -> bool:
         profile = profile_of(request.user)
         return profile is not None and profile.role == UserProfile.Role.OPERATOR
+
+
+class CanImportRecords(IsOperator):
+    """Operators only. The SRS gives record import (UC004) to the Operator role."""
+
+    message = "Only operators can import records."

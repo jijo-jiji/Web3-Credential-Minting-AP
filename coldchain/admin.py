@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
-from .models import Company, DataLogger, Product, Record, Seal, UserProfile
+from .models import Company, DataLogger, Product, Record, RecordImport, Seal, UserProfile
 
 
 @admin.register(Company)
@@ -82,3 +82,32 @@ class RecordAdmin(admin.ModelAdmin):
 class SealAdmin(admin.ModelAdmin):
     list_display = ["seal_date", "status", "record_count", "tx_hash"]
     list_filter = ["status"]
+
+
+# An import's progress and counts, to look at while developing. The import page (UC004) starts
+# and shows imports; here they can only be viewed.
+@admin.register(RecordImport)
+class RecordImportAdmin(admin.ModelAdmin):
+    list_display = [
+        "id",
+        "file_name",
+        "company",
+        "status",
+        "rows_done",
+        "saved_count",
+        "duplicate_count",
+        "rejected_count",
+        "created_at",
+    ]
+    list_filter = ["company", "status"]
+    list_select_related = ["company"]
+    exclude = ["preview"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

@@ -148,3 +148,12 @@ LOGIN_REDIRECT_URL = '/api/v1/me/'
 # Link to a seal's transaction: this URL followed by the transaction hash.
 # It's a setting because Sepolia may be replaced.
 EXPLORER_TX_URL = os.getenv('EXPLORER_TX_URL') or 'https://sepolia.etherscan.io/tx/'
+
+# Record import (UC004). An uploaded file waits here until its import ends, and is then
+# deleted. Nothing in this folder is ever served to the browser: there is no MEDIA_URL route.
+MEDIA_ROOT = BASE_DIR / 'media'
+
+# Slow jobs, such as importing a 20 MB file (REQ_NF02), run in a background thread so the
+# request answers at once (coldchain/background.py). The tests turn this off to run them
+# straight away.
+RUN_JOBS_IN_BACKGROUND = True
