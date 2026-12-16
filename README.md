@@ -123,6 +123,81 @@ python sync_sheet.py
 
 ---
 
+## 🖥️ Running the web app
+
+This repo is also home to **Immutal**, our final year project: tamper-evident temperature records for Malaysian cold-chain companies. Its web app has two parts that run side by side: the Django backend in this folder (app `coldchain`) and the Next.js frontend in `frontend/`. So far it has the app shell and the operator dashboard (UC022).
+
+You need **Python 3.12 or newer** (Django 6.0 needs it) and **Node.js 20 or newer**. The commands below are for Windows PowerShell.
+
+### 1. Start the backend
+
+```powershell
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+For local development, your `.env` file in this folder needs at least these lines (git ignores the file):
+
+```env
+DJANGO_SECRET_KEY="any-long-random-string"
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1
+# Optional: the block explorer's transaction URL (default: Sepolia Etherscan)
+# EXPLORER_TX_URL=https://sepolia.etherscan.io/tx/
+```
+
+Then create the database, add the demo data and start the server:
+
+```powershell
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver
+```
+
+`seed_demo` creates the data for test cases TC022.1 and TC022.2 and prints the demo logins. It only runs when `DEBUG` is on, and it's safe to run again.
+
+### 2. Start the frontend
+
+In a second terminal:
+
+```powershell
+cd frontend
+npm install
+copy .env.example .env.local
+npm run dev
+```
+
+The frontend starts on mock data. To use the Django API, set `NEXT_PUBLIC_USE_MOCK=false` in `frontend/.env.local` and restart `npm run dev`. `frontend/README.md` explains the mock test states.
+
+### 3. Log in and open the dashboard
+
+1. Log in at http://localhost:8000/api-auth/login/ as `coldlink.operator`, with the password that `seed_demo` printed.
+2. Open http://localhost:3000/dashboard?date=2027-03-02. You should see 216 records imported, 216 pending seal, and a Confirmed seal on 01/03/2027.
+
+Use `localhost` in both addresses, not `127.0.0.1`, so the browser shares the Django login cookie with the frontend. Log in as `medichill.operator` to see a company with no data.
+
+### Checks
+
+```powershell
+python manage.py test
+python manage.py check
+cd frontend
+npm run build
+```
+
+### Web app endpoints
+
+| Endpoint | Who can call it | What it returns |
+|---|---|---|
+| `GET /api/v1/dashboard/summary/?date=YYYY-MM-DD&product=CODE` | Operators | Their company's dashboard figures for a Malaysia date (UC022) |
+| `GET /api/v1/products/` | Any role | Their company's products |
+| `GET /api/v1/me/` | Any role | Their name, role and company |
+
+The prototype endpoints described above (`/api/health/`, `/api/v1/issue/` and `/api/v1/verify/<hash>/`) work as before.
+
+---
+
 ## 🛣️ Production Roadmap (Future Scope)
 
 While this prototype uses a manual trigger for the synchronization script, a production-grade deployment for enterprise clients would implement:
