@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     
     # Local
     'credential_api',
+    'coldchain',  # Immutal's FYP modules: records, seals and the dashboard
 ]
 
 MIDDLEWARE = [
@@ -116,7 +117,9 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+# Malaysia time: every date in the system is a Malaysia date, and the daily seal runs at
+# 00:05 Malaysia time. The database still stores times in UTC, because USE_TZ is on.
+TIME_ZONE = 'Asia/Kuala_Lumpur'
 
 USE_I18N = True
 
@@ -128,3 +131,20 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+
+# Django REST Framework
+# The web app logs in with a Django session (SRS conventions). Each endpoint sets its own
+# permissions, so the prototype's endpoints keep working as before.
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+}
+
+# After logging in at /api-auth/login/ while developing, show who is logged in.
+LOGIN_REDIRECT_URL = '/api/v1/me/'
+
+# Link to a seal's transaction: this URL followed by the transaction hash.
+# It's a setting because Sepolia may be replaced.
+EXPLORER_TX_URL = os.getenv('EXPLORER_TX_URL') or 'https://sepolia.etherscan.io/tx/'
