@@ -24,7 +24,7 @@ from decimal import Decimal
 from itertools import islice
 from typing import Any
 
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from .background import run_in_background
@@ -418,7 +418,7 @@ def _insert(records: list[Record]) -> tuple[int, int]:
     # flag the ones outside it (REQ_F503).
     try:
         with transaction.atomic():
-            Record.objects.bulk_create(records)
+            _insert_all(records)
         return len(records), 0
     except IntegrityError:
         # Another import saved some of these readings between our check and now, and the
@@ -435,14 +435,41 @@ def _insert(records: list[Record]) -> tuple[int, int]:
         return saved, len(records) - saved
 
 
+# REQ_NF02
+def _insert_all(records: list[Record]) -> None:
+    """Saves new records with one INSERT statement run for every row (executemany).
+
+    Record.objects.bulk_create does the same, but builds its SQL value by value in Django's query
+    compiler, which took about 70% of a big import's time: a 20 MB .xlsx file of 920,000 rows
+    took 4 minutes, over the 3-minute limit. This converts each value with the same field method
+    bulk_create uses (get_db_prep_save), so what's saved is the same, and builds the statement
+    once. Like bulk_create, it doesn't call save() or send signals. Unlike it, the records don't
+    get their IDs: nothing in the import needs them.
+    """
+    fields = [field for field in Record._meta.concrete_fields if not field.primary_key]
+    quote = connection.ops.quote_name
+    sql = "INSERT INTO {} ({}) VALUES ({})".format(
+        quote(Record._meta.db_table),
+        ", ".join(quote(field.column) for field in fields),
+        ", ".join(["%s"] * len(fields)),
+    )
+    rows = [
+        [field.get_db_prep_save(field.pre_save(record, True), connection) for field in fields]
+        for record in records
+    ]
+    with connection.cursor() as cursor:
+        cursor.executemany(sql, rows)
+
+
 # REQ_F205
 def give_fingerprints(records: list[Record]) -> None:
     """Where every new record gets its salted SHA-256 fingerprint, just before it's saved.
 
     TODO(UC006, Azizi): call the fingerprint code here. It gets one batch of new readings
     (unsaved Record objects, up to BATCH_SIZE of them) and should fill in each one's salt and
-    fingerprint. If the fingerprint needs the record's ID, which only exists once the record is
-    saved, call it after bulk_create in _insert() instead. Until then both fields stay empty.
+    fingerprint. The records don't get their IDs when they're saved (see _insert_all), so the
+    fingerprint shouldn't need one; if it must, look the saved records up by logger and
+    recorded_at after the insert. Until then both fields stay empty.
     """
 
 

@@ -279,6 +279,34 @@ class ImportValidFileTests(ImportTestCase):
         )
 
 
+    def test_an_imported_record_is_saved_the_same_as_django_would_save_it(self):
+        # REQ_NF02: the import writes its own INSERT for speed (_insert_all). Each column must
+        # come back exactly as a record saved through Django's ORM does.
+        before = timezone.now()
+        self.import_file(csv_upload([[LOGGER, "HBV-01", "Cold Room C", "2027-04-01 08:00", "4.5"]]))
+        imported = self.readings_of(LOGGER).get()
+        product = Product.objects.get(company=self.coldlink, code="HBV-01")
+        by_django = Record.objects.create(
+            company=self.coldlink,
+            product=product,
+            logger=imported.logger,
+            recorded_at=malaysia_time(date(2027, 4, 1), 9, 0),
+            temperature_c=Decimal("4.5"),
+            location="Cold Room C",
+        )
+        by_django.refresh_from_db()
+
+        columns = ["company_id", "product_id", "logger_id", "record_type", "location", "salt",
+                   "fingerprint", "seal_id", "merkle_proof", "status"]
+        self.assertEqual(
+            {c: getattr(imported, c) for c in columns}, {c: getattr(by_django, c) for c in columns}
+        )
+        self.assertEqual(imported.status, "Pending Seal")
+        self.assertEqual(imported.recorded_at, malaysia_time(date(2027, 4, 1), 8, 0))
+        self.assertEqual(imported.temperature_c, Decimal("4.50"))
+        self.assertTrue(before <= imported.created_at <= timezone.now())
+
+
 class ImportBadRowsTests(ImportTestCase):
     """TC004.2 (REQ_F202): bad rows are rejected, each with its reason, and good rows are saved."""
 
