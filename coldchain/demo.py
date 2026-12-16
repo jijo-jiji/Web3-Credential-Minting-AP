@@ -62,7 +62,13 @@ class DemoResult:
 
 
 @transaction.atomic
-def create_demo_data(password: str = DEMO_PASSWORD) -> DemoResult:
+def create_demo_data(password: str = DEMO_PASSWORD, with_readings: bool = True) -> DemoResult:
+    """The companies, logins and products, and unless with_readings is False, ColdLink's loggers,
+    readings and seal for TC022.1.
+
+    Without readings the database holds only real data once a file is imported: the FYP1 demo
+    imports a Nepal logger file, and Azizi's daily seal makes the real seals.
+    """
     companies = {name: Company.objects.get_or_create(name=name)[0] for name in (COLDLINK, MEDICHILL)}
     logins = [
         _demo_user(username, first_name, companies[company], role, password)
@@ -74,6 +80,9 @@ def create_demo_data(password: str = DEMO_PASSWORD) -> DemoResult:
         code: Product.objects.get_or_create(company=coldlink, code=code, defaults={"name": name})[0]
         for code, name in PRODUCTS
     }
+    if not with_readings:
+        return DemoResult(logins=logins, records_added=0)
+
     loggers = {
         location: DataLogger.objects.get_or_create(
             company=coldlink,
