@@ -125,7 +125,7 @@ python sync_sheet.py
 
 ## 🖥️ Running the web app
 
-This repo is also home to **Immutal**, our final year project: tamper-evident temperature records for Malaysian cold-chain companies. Its web app has two parts that run side by side: the Django backend in this folder (app `coldchain`) and the Next.js frontend in `frontend/`. So far it has the app shell and the operator dashboard (UC022).
+This repo is also home to **Immutal**, our final year project: tamper-evident temperature records for Malaysian cold-chain companies. Its web app has two parts that run side by side: the Django backend in this folder (app `coldchain`) and the Next.js frontend in `frontend/`. It has the app shell, the operator dashboard (UC022) and record import from .csv and .xlsx files (UC004).
 
 You need **Python 3.12 or newer** (Django 6.0 needs it) and **Node.js 20 or newer**. The commands below are for Windows PowerShell.
 
@@ -143,6 +143,10 @@ For local development, your `.env` file in this folder needs at least these line
 DJANGO_SECRET_KEY="any-long-random-string"
 DEBUG=True
 ALLOWED_HOSTS=localhost,127.0.0.1
+# Only if the frontend runs somewhere other than http://localhost:3000 (the default with DEBUG on).
+# Django refuses log in, log out and uploads from any other address. On a live server
+# (DEBUG off) it's empty, so it must be set to the real frontend's address.
+# CSRF_TRUSTED_ORIGINS=http://localhost:3001
 # Optional: the block explorer's transaction URL (default: Sepolia Etherscan)
 # EXPLORER_TX_URL=https://sepolia.etherscan.io/tx/
 ```
@@ -155,7 +159,7 @@ python manage.py seed_demo
 python manage.py runserver
 ```
 
-`seed_demo` creates the data for test cases TC022.1 and TC022.2 and prints the demo logins. It only runs when `DEBUG` is on, and it's safe to run again.
+`seed_demo` creates the data for test cases TC022.1 and TC022.2 and prints the demo logins. It only runs when `DEBUG` is on, and it's safe to run again. With `--no-readings` it creates only the companies, logins and products, for a demo on real imported data.
 
 ### 2. Start the frontend
 
@@ -168,14 +172,24 @@ copy .env.example .env.local
 npm run dev
 ```
 
-The frontend starts on mock data. To use the Django API, set `NEXT_PUBLIC_USE_MOCK=false` in `frontend/.env.local` and restart `npm run dev`. `frontend/README.md` explains the mock test states.
+The frontend uses the Django API. To work on it without Django, set `NEXT_PUBLIC_USE_MOCK=true` in `frontend/.env.local` and restart `npm run dev`. `frontend/README.md` explains the mock test states.
 
 ### 3. Log in and open the dashboard
 
-1. Log in at http://localhost:8000/api-auth/login/ as `coldlink.operator`, with the password that `seed_demo` printed.
-2. Open http://localhost:3000/dashboard?date=2027-03-02. You should see 216 records imported, 216 pending seal, and a Confirmed seal on 01/03/2027.
+1. Open http://localhost:3000 and select **Log in**. Django's login page opens on the app's address. Log in as `coldlink.operator`, with the password that `seed_demo` printed.
+2. You land on the dashboard. Open http://localhost:3000/dashboard?date=2027-03-02 to see 216 records imported, 216 pending seal, and a Confirmed seal on 01/03/2027.
 
-Use `localhost` in both addresses, not `127.0.0.1`, so the browser shares the Django login cookie with the frontend. Log in as `medichill.operator` to see a company with no data.
+Log in as `medichill.operator` to see a company with no data.
+
+### 4. Import the Nepal demo file
+
+The demo data is "Long-range freeze-preventive vaccine carriers in Nepal: thermal data" by Sibole, Diesburg and Kumar (Mendeley Data, DOI 10.17632/j277dvs69g.1, CC BY 4.0). Download one logger file, for example `1000820981DHADAO3LS Started 5-13-2018, Finished 5-23-2018.csv`, and convert it to the import columns (`logger_id`, `product_code`, `location`, `timestamp`, `temperature_c`):
+
+```powershell
+python manage.py convert_nepal_file "1000820981DHADAO3LS Started 5-13-2018, Finished 5-23-2018.csv"
+```
+
+It writes `... import.csv` next to the file (times in Nepal time, +05:45; use `--utc-offset +08:00` to keep the same clock times). On the **Import records** page, choose that file, check the preview, select Import and confirm. The dashboard's Records imported today and Records pending seal go up by the number of readings saved.
 
 ### Checks
 
@@ -193,8 +207,14 @@ npm run build
 | `GET /api/v1/dashboard/summary/?date=YYYY-MM-DD&product=CODE` | Operators | Their company's dashboard figures for a Malaysia date (UC022) |
 | `GET /api/v1/products/` | Any role | Their company's products |
 | `GET /api/v1/me/` | Any role | Their name, role and company |
+| `POST /api/v1/records/imports/` (form field `file`) | Operators | Checks a .csv or .xlsx file of up to 20 MB and returns its first 10 rows (UC004) |
+| `GET /api/v1/records/imports/<id>/` | Operators | An import's status, progress and counts |
+| `DELETE /api/v1/records/imports/<id>/` | Operators | Removes an import that hasn't started |
+| `POST /api/v1/records/imports/<id>/start/` | Operators | Starts saving the rows as readings, in the background |
+| `GET /api/v1/records/imports/<id>/rejected-rows/?page=N` | Operators | The rejected rows with their reasons, 25 to a page |
+| `GET /api/v1/records/imports/<id>/rejected-rows.csv` | Operators | Every rejected row with its reason, as a CSV file |
 
-The prototype endpoints described above (`/api/health/`, `/api/v1/issue/` and `/api/v1/verify/<hash>/`) work as before.
+The import endpoints only reach the operator's own company's imports. The prototype endpoints described above (`/api/health/`, `/api/v1/issue/` and `/api/v1/verify/<hash>/`) work as before.
 
 ---
 
