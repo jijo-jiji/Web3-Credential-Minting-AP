@@ -12,6 +12,8 @@ __pycache__/
 # Credentials & secrets
 .env
 .env.*
+# Example files hold no secrets, only the names of the settings, so they are committed
+!.env.example
 google_credentials.json
 
 # Databases
