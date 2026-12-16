@@ -1,5 +1,5 @@
-// Fake data for building the dashboard before the Django endpoint exists.
-// Everything here goes away once NEXT_PUBLIC_USE_MOCK=false.
+// Fake data for the dashboard in mock mode, with the test states of TC022.
+// Used only in mock mode (NEXT_PUBLIC_USE_MOCK=true), to work on the frontend without Django.
 
 import { addDays } from "./format";
 import type { DashboardFilters, DashboardSummary, Product, RecentAlert } from "./types";

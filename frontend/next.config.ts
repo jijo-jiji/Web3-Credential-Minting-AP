@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
     return [
       { source: "/api/v1/:path*/", destination: `${djangoUrl}/api/v1/:path*/` },
       { source: "/api/v1/:path*", destination: `${djangoUrl}/api/v1/:path*` },
+      // Django's own log in and log out pages, until the login screen (UC002) is built. Opened on
+      // the app's address, they set the session cookie for the app and send the browser back.
+      { source: "/api-auth/:path*/", destination: `${djangoUrl}/api-auth/:path*/` },
+      // The style sheets and scripts of that login page.
+      { source: "/static/rest_framework/:path*", destination: `${djangoUrl}/static/rest_framework/:path*` },
     ];
   },
 };

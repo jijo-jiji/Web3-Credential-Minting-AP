@@ -160,7 +160,7 @@ function ChooseFile({
       const detail = errorMessage(error) ?? "";
       if (message) setFieldError(message);
       else if (detail.startsWith("CSRF"))
-        // A setup problem, not the user's: see "Switch to real data" in frontend/README.md.
+        // A setup problem, not the user's: see "Run it" in frontend/README.md.
         onSystemError("The server didn't accept the upload from this address (CSRF_TRUSTED_ORIGINS). Ask the administrator.");
       else if (error instanceof ApiError && error.status === 403)
         onSystemError("Your account can't import records for this company.");

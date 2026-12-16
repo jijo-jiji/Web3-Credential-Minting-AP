@@ -30,7 +30,8 @@ type LoadState =
   | { status: "error" }
   | { status: "ready"; data: DashboardSummary };
 
-export function DashboardView({ role }: { role: Role }) {
+/** `role` is null when the page couldn't check who is logged in (the server can't be reached). */
+export function DashboardView({ role }: { role: Role | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -97,7 +98,12 @@ export function DashboardView({ role }: { role: Role }) {
       {state.status === "error" ? (
         <div className="error-box" role="alert">
           <p className="error-title">Dashboard data could not be loaded.</p>
-          <button type="button" className="button button-primary" onClick={() => setAttempt((n) => n + 1)}>
+          <button
+            type="button"
+            className="button button-primary"
+            // Without a role the page couldn't check the account either, so reload all of it.
+            onClick={() => (role === null ? window.location.reload() : setAttempt((n) => n + 1))}
+          >
             Retry
           </button>
         </div>
@@ -108,9 +114,9 @@ export function DashboardView({ role }: { role: Role }) {
   );
 }
 
-function DashboardCards({ data, role, today }: { data: DashboardSummary; role: Role; today: string }) {
+function DashboardCards({ data, role, today }: { data: DashboardSummary; role: Role | null; today: string }) {
   // A card links to its list only if the user's role can open that list.
-  const linkIf = (path: string) => (canAccess(role, path) ? path : undefined);
+  const linkIf = (path: string) => (role !== null && canAccess(role, path) ? path : undefined);
   const productQuery = data.product ? `&product=${encodeURIComponent(data.product)}` : "";
   const seal = data.last_seal;
   const alerts = data.recent_alerts.slice(0, 3);
@@ -143,7 +149,7 @@ function DashboardCards({ data, role, today }: { data: DashboardSummary; role: R
       {isEmpty ? (
         <div className="guide">
           Import your first file to get started.{" "}
-          {canAccess(role, "/import") ? <Link href="/import">Import records</Link> : null}
+          {linkIf("/import") ? <Link href="/import">Import records</Link> : null}
         </div>
       ) : null}
 

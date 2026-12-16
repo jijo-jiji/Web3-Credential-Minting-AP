@@ -14,13 +14,13 @@ export default async function PlaceholderPage({ params }: { params: Promise<{ se
   const label = labelFor(path);
   if (!label) notFound();
 
-  const session = getSession();
-  if (!canAccess(session.role, path)) {
+  const session = await getSession();
+  if (session.status === "signed-in" && !canAccess(session.user.role, path)) {
     return (
       <div className="page-header">
         <h1>{label}</h1>
         <p className="muted">Your role can&apos;t open this page.</p>
-        <Link href={homeFor(session.role)}>Go to your home page</Link>
+        <Link href={homeFor(session.user.role)}>Go to your home page</Link>
       </div>
     );
   }

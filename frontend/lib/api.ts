@@ -1,5 +1,6 @@
-// Every call to the Django backend goes through this file, so switching from fake
-// data to the real API is one setting: NEXT_PUBLIC_USE_MOCK=false.
+// Every call to the Django backend goes through this file. The app runs on real data; setting
+// NEXT_PUBLIC_USE_MOCK=true swaps in the fake figures of lib/mock.ts, for working on the
+// frontend without Django.
 
 import { MOCK_PRODUCTS, mockDashboardSummary, type MockScenario } from "./mock";
 import type {
@@ -8,9 +9,10 @@ import type {
   Product,
   RecordImport,
   RejectedRowsPage,
+  Session,
 } from "./types";
 
-export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
+export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "true";
 
 export class ApiError extends Error {
   constructor(
@@ -73,6 +75,31 @@ async function send<T>(method: "POST" | "DELETE", path: string): Promise<T | nul
   });
   if (!response.ok) throw await apiError(method, path, response);
   return response.status === 204 ? null : ((await response.json()) as T);
+}
+
+/**
+ * Who is logged in to Django: GET /api/v1/me/ with the browser's own cookies. Until the login
+ * screen (UC002) is built, the login itself is Django's own page.
+ *
+ * It runs on the server, once per page, so it calls Django directly at DJANGO_API_URL instead of
+ * going through the /api/v1 proxy. Null when nobody is logged in, or when the account isn't
+ * linked to a company yet. Throws ApiError when Django can't be reached or fails.
+ */
+export async function getSignedInUser(cookieHeader: string): Promise<Session | null> {
+  // The same default address as the proxy in next.config.ts.
+  const url = `${process.env.DJANGO_API_URL ?? "http://127.0.0.1:8000"}/api/v1/me/`;
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: { Accept: "application/json", Cookie: cookieHeader },
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(`GET ${url} got no answer`, 0);
+  }
+  if (response.status === 401 || response.status === 403) return null;
+  if (!response.ok) throw await apiError("GET", url, response);
+  return (await response.json()) as Session;
 }
 
 /** The six dashboard figures for one day, and optionally one product (REQ_F702). */

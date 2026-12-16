@@ -44,14 +44,15 @@ account, public verification page only); Scheduler (timed job that starts the da
 - `sync_sheet.py`, `Procfile`: prototype Google Sheet sync and the live deploy. Don't change them.
 - `coldchain/`: Immutal's FYP modules (Django app).
   - `models.py`: Company, UserProfile (built-in User plus company and role), Product,
-    DataLogger, Record, Seal. The other SRS entities come with their modules.
+    DataLogger, Record, Seal, and RecordImport and ImportRejectedRow for imports.
   - `dashboard.py`, `views.py`, `permissions.py`, `urls.py`: `/api/v1/dashboard/summary/`,
-    `/api/v1/products/` and `/api/v1/me/`.
-  - `dates.py`: Malaysia date helpers. `demo.py`: TC022 demo data for `seed_demo` and the tests.
-  - `tests/`: dashboard, endpoint and prototype-endpoint tests.
+    `/api/v1/products/`, `/api/v1/me/` and `/api/v1/records/imports/`.
+  - `record_import.py` (row checks, saving, the fingerprint hook), `spreadsheets.py` (reading
+    .csv and .xlsx), `background.py` (the job runner: a thread until TBD-8 is decided).
+  - `dates.py`: Malaysia dates. `demo.py`: TC022 demo data for `seed_demo` and the tests.
 - `frontend/`: Next.js 16 (App Router, TypeScript, plain CSS). Every API call goes through
-  `lib/api.ts`, and `next.config.ts` proxies `/api/v1/*` to Django. The user in `lib/session.ts`
-  is still a mock until login (UC002). See `frontend/README.md`.
+  `lib/api.ts`; `next.config.ts` passes `/api/v1/*` and `/api-auth/*` on to Django, and
+  `lib/session.ts` asks Django who is logged in. See `frontend/README.md`.
 - `docs/`: use-case model (UC001 to UC023, REQ_F101 to REQ_F703, test case IDs) and SRS summary
   (REQ_NF01 to REQ_NF14, open items). Read the entries for anything you build.
 
@@ -107,38 +108,37 @@ account, public verification page only); Scheduler (timed job that starts the da
 
 Demo and evaluation window: 30 Dec 2026 to 19 Jan 2027 (the system demo is 30% of FYP1). The
 supervisor asked for a thin end-to-end prototype, with the dashboard limited to batch status.
-- Adam: app shell and operator dashboard (built), then record import (UC004), then the dashboard
-  on real data. Azizi: fingerprints (UC006), daily seal and contract (UC008), public verification
+- Adam: app shell and operator dashboard, record import (UC004) and the dashboard on real data,
+  all built. Azizi: fingerprints (UC006), daily seal and contract (UC008), public verification
   page (UC010). Everything else waits for FYP2.
 - Demo story: import one Nepal logger file, and the dashboard shows the readings pending seal.
   Azizi runs the daily seal by hand, and Last seal turns Confirmed with an Etherscan link. Verify a
   reading: Verified. Change one freezing reading to 4.0 °C in the database and verify again: Mismatch.
 
-## Next task: record import (UC004)
+## Record import (UC004), built
 
-.csv and .xlsx up to 20 MB (REQ_F201), done within 3 minutes (REQ_NF02), so big files run in the
-background with progress. Required columns: logger_id, product_code, location, timestamp,
-temperature_c. Check every row, save the good ones and list each rejected row with its reason
-(REQ_F202). Skip a reading already saved for the same logger and time (REQ_F203). Each saved record
-gets Azizi's fingerprint (REQ_F205). Screen: file picker, preview of the first 10 rows, import
-summary, rejected-rows download. Tests TC004.1 to TC004.3. Demo data: Mendeley Data "Long-range
-freeze-preventive vaccine carriers in Nepal: thermal data" (DOI 10.17632/j277dvs69g.1, CC BY 4.0);
-import one logger file. Most readings above 8 °C there are idle carriers, not real excursions.
+.csv or .xlsx up to 20 MB (REQ_F201), checked and previewed, then imported in the background with
+progress (REQ_NF02). Rejected rows are kept with their reason (REQ_F202); a reading already saved
+for the same logger and time is skipped (REQ_F203). UC006 plugs in at `give_fingerprints()`. Demo
+data: Mendeley Data "Long-range freeze-preventive vaccine carriers in Nepal: thermal data" (DOI
+10.17632/j277dvs69g.1, CC BY 4.0: credit the authors); `convert_nepal_file` turns one logger file
+into an import file. Most readings above 8 °C there are idle carriers, not real excursions.
 
 ## Commands (Windows)
 
 ```powershell
 venv\Scripts\activate
 python manage.py runserver     # backend at http://localhost:8000
-python manage.py seed_demo     # TC022 demo data and logins (DEBUG only)
+python manage.py seed_demo     # TC022 demo data and logins (DEBUG only); --no-readings: logins only
+python manage.py convert_nepal_file "<logger file>.csv"   # a Nepal file, ready to import
 python manage.py test
 python manage.py check
 cd frontend; npm run dev       # frontend at http://localhost:3000
 cd frontend; npm run build
 ```
 
-Log in at http://localhost:8000/api-auth/login/, then open
-http://localhost:3000/dashboard?date=2027-03-02. Use `localhost` for both, so they share the cookie.
+Open http://localhost:3000 and select Log in (Django's login page, opened through the app until
+UC002). For a demo on real data only, start from `seed_demo --no-readings` and import a file.
 
 ## Working rules
 
