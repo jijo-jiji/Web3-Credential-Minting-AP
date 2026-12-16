@@ -5,6 +5,9 @@
 const TONES: Record<string, "amber" | "green" | "red"> = {
   "Pending Seal": "amber",
   Pending: "amber",
+  // Record import (UC004): Ready stays grey.
+  Importing: "amber",
+  Done: "green",
   Sealed: "green",
   Confirmed: "green",
   VERIFIED: "green",

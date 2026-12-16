@@ -33,6 +33,17 @@ DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
 ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(',')
 
+# Addresses of the Next.js frontend, comma-separated. Django refuses a POST or DELETE made with
+# the session cookie (such as a record import, UC004) unless the browser page sending it is on
+# one of these addresses or on Django's own. In development the frontend runs on port 3000.
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        'CSRF_TRUSTED_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000' if DEBUG else ''
+    ).split(',')
+    if origin.strip()
+]
+
 
 # Application definition
 

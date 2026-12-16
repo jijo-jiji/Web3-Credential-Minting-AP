@@ -56,6 +56,12 @@ To see another role's menu, set `NEXT_PUBLIC_MOCK_ROLE` in `.env.local` to `comp
 2. In `.env.local`, set `NEXT_PUBLIC_USE_MOCK=false` and `DJANGO_API_URL` to where Django runs.
 3. Restart `npm run dev`. The "Mock data" label in the top bar disappears.
 
+Pages that send changes, such as Import records, also need Django to trust the frontend's
+address. With `DEBUG=True` it trusts `http://localhost:3000`. If the frontend runs anywhere else,
+add its address to `CSRF_TRUSTED_ORIGINS` in the backend's `.env`, for example
+`CSRF_TRUSTED_ORIGINS=http://localhost:3001`. Without it, the upload fails with
+"Your account can't import records for this company."
+
 The browser calls `/api/v1/...` on the Next.js address, and `next.config.ts` passes the call on
 to Django. So Django needs no CORS setup, and the session cookie works once login exists.
 
