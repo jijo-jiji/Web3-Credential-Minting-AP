@@ -46,11 +46,12 @@ export function DashboardView({ role }: { role: Role }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [attempt, setAttempt] = useState(0);
 
+  // Load the products again on Retry too: if the API was down, the first load found none.
   useEffect(() => {
     getProducts()
       .then(setProducts)
       .catch(() => setProducts([]));
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
     let cancelled = false;
