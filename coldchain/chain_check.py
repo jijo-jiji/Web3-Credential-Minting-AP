@@ -10,8 +10,11 @@ from web3 import Web3
 
 from .chain import SealContract
 
-# About 50,000 gas a seal (contracts/README.md). Warn below roughly 30 seals at 20 gwei.
-LOW_BALANCE_WEI = Web3.to_wei(0.03, "ether")
+# Gas for one sealDay on the Sepolia deployment: estimated at 131,762 on 26/12/2026
+# (contracts/README.md), rounded up. The seal job itself uses the node's estimate each time.
+SEAL_GAS = 135_000
+# Warn when the sealer can pay for fewer than this many daily seals (about a month).
+LOW_SEALS = 30
 
 
 @dataclass
@@ -51,9 +54,16 @@ def check_contract(sc: SealContract, expected_chain_id: int | None) -> list[Chec
     if c.functions.hasRole(admin_role, sealer.address).call():
         results.append(Check(False, "the sealer wallet is also the admin: use a separate admin wallet (REQ_NF05)",
                              warning=True))
+    # The balance in seals at today's gas price, since Sepolia's price moves a lot.
     balance = w3.eth.get_balance(sealer.address)
-    results.append(Check(balance >= LOW_BALANCE_WEI,
-                         f"sealer balance {Web3.from_wei(balance, 'ether'):.4f} ETH"
-                         + ("" if balance >= LOW_BALANCE_WEI else ": top it up from a Sepolia faucet"),
-                         warning=balance > 0))
+    seal_cost = SEAL_GAS * w3.eth.gas_price
+    seals = balance // seal_cost if seal_cost else LOW_SEALS
+    text = (f"sealer balance {Web3.from_wei(balance, 'ether'):.4f} ETH, "
+            f"about {seals} seals at the current gas price")
+    if seals < 1:
+        results.append(Check(False, text + ": not enough for one seal, top it up from a Sepolia faucet"))
+    elif seals < LOW_SEALS:
+        results.append(Check(False, text + ": top it up from a Sepolia faucet soon", warning=True))
+    else:
+        results.append(Check(True, text))
     return results

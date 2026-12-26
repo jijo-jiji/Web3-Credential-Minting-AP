@@ -335,14 +335,32 @@ class ChainCheckTests(DeployedContractTestCase):
         self.assertTrue(all(r.ok for r in results.values()), results)
         self.assertIn("sealer wallet has SEALER_ROLE", results)
 
+    def test_a_low_balance_is_a_warning(self):
+        from coldchain.chain_check import LOW_SEALS, SEAL_GAS
+
+        sealer = self.contract._sealer.address
+        enough_for_a_few = SEAL_GAS * self.w3.eth.gas_price * (LOW_SEALS // 3)
+        # The in-memory chain can't set a balance, so the sealer sends most of its ETH away.
+        spare = self.w3.eth.get_balance(sealer) - enough_for_a_few - 21_000 * self.w3.eth.gas_price * 2
+        signed = self.contract._sealer.sign_transaction({
+            "to": self.admin, "value": spare, "gas": 21_000, "gasPrice": self.w3.eth.gas_price * 2,
+            "nonce": self.w3.eth.get_transaction_count(sealer), "chainId": self.w3.eth.chain_id})
+        self.w3.eth.wait_for_transaction_receipt(self.w3.eth.send_raw_transaction(signed.raw_transaction))
+        balance = next(r for key, r in self.run_checks(self.contract).items() if key.startswith("sealer balance"))
+        self.assertFalse(balance.ok)
+        self.assertTrue(balance.warning)
+        self.assertIn("soon", balance.text)
+
     def test_wrong_key_wrong_address_and_wrong_network_fail(self):
         from coldchain.chain import SealContract
 
         stranger = self.w3.eth.account.create()
         results = self.run_checks(SealContract(self.w3, self.contract.address, stranger.key.hex()))
         self.assertFalse(results["sealer wallet doesn't have SEALER_ROLE"].ok)
-        self.assertFalse(results["sealer balance 0.0000 ETH"].ok)
-        self.assertFalse(results["sealer balance 0.0000 ETH"].warning)  # no gas at all: can't seal
+        balance = next(r for key, r in results.items() if key.startswith("sealer balance 0.0000 ETH"))
+        self.assertFalse(balance.ok)
+        self.assertFalse(balance.warning)  # not enough for one seal: a failure, not a warning
+        self.assertIn("about 0 seals", balance.text)
 
         from coldchain.chain_check import check_contract
 

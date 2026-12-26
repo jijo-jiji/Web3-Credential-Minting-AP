@@ -42,8 +42,9 @@ In MetaMask, switch to the Sepolia test network and use two accounts:
   only in the server's environment (REQ_NF05). It must not be the admin wallet.
 
 Fund both with free Sepolia ETH from a public faucet (for example the Google Cloud Web3 faucet or
-the Alchemy Sepolia faucet). The admin needs enough for one deployment (about 450,000 gas); the sealer needs enough
-for daily seals (about 50,000 gas each).
+the Alchemy Sepolia faucet). The admin needs enough for one deployment (2,808,146 gas on Sepolia);
+the sealer needs enough for daily seals (about 132,000 gas each, so about 4 million gas a month).
+`check_chain` says how many seals the sealer can pay for at the current gas price.
 
 ### 2. Compile in Remix
 1. Open https://remix.ethereum.org and create `ImmutalSeal.sol`. Paste the contents of
@@ -89,7 +90,8 @@ python manage.py check_chain
 
 It reads the chain only (no transaction, no gas, never prints the key) and checks that the RPC is
 Sepolia, the address holds ImmutalSeal, the key's wallet has `SEALER_ROLE`, isn't the admin, and
-has enough Sepolia ETH. It ends with "Ready to seal." or names what to fix.
+can pay for at least one seal. It warns when the balance covers fewer than 30 seals (about a
+month). It ends with "Ready to seal." or names what to fix.
 
 ## Current deployment (Sepolia)
 
