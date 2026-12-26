@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
 from .models import Company, DataLogger, Product, Record, RecordImport, Seal, UserProfile
+from .verification import record_code
 
 
 @admin.register(Company)
@@ -55,6 +56,7 @@ class DataLoggerAdmin(admin.ModelAdmin):
 class RecordAdmin(admin.ModelAdmin):
     list_display = [
         "id",
+        "record_id",
         "company",
         "record_type",
         "product",
@@ -68,6 +70,11 @@ class RecordAdmin(admin.ModelAdmin):
     list_select_related = ["company", "product", "logger"]
     ordering = ["-created_at", "-id"]
 
+    # The ID to type on the public verification page (UC010).
+    @admin.display(description="Record ID")
+    def record_id(self, record):
+        return record_code(record)
+
     def has_add_permission(self, request):
         return False
 
@@ -80,7 +87,7 @@ class RecordAdmin(admin.ModelAdmin):
 
 @admin.register(Seal)
 class SealAdmin(admin.ModelAdmin):
-    list_display = ["seal_date", "status", "record_count", "tx_hash"]
+    list_display = ["seal_date", "status", "record_count", "attempts", "tx_hash", "error"]
     list_filter = ["status"]
 
 

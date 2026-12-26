@@ -10,6 +10,7 @@ import type {
   RecordImport,
   RejectedRowsPage,
   Session,
+  VerifyResult,
 } from "./types";
 
 export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "true";
@@ -174,4 +175,31 @@ export function getRejectedRows(id: number, page: number): Promise<RejectedRowsP
 /** Where the browser downloads every rejected row as a CSV file. */
 export function rejectedRowsCsvUrl(id: number): string {
   return `${IMPORTS}${id}/rejected-rows.csv`;
+}
+
+// ---------- Public record verification (UC010). No login, and no mock: it needs the chain. ----------
+
+export type VerifyOutcome =
+  | { kind: "result"; data: VerifyResult }
+  | { kind: "not-found" | "unavailable" | "too-many"; message: string };
+
+/**
+ * Verifies one record by its ID (REQ_F401, REQ_F402). Every failure becomes a message for the
+ * page; there is never a result without the server having checked the blockchain.
+ */
+export async function verifyRecord(recordId: string): Promise<VerifyOutcome> {
+  const path = `/api/v1/verify/records/${encodeURIComponent(recordId)}/`;
+  let response: Response;
+  try {
+    response = await fetch(path, { headers: { Accept: "application/json" }, cache: "no-store" });
+  } catch {
+    return { kind: "unavailable", message: "Verification is temporarily unavailable. Please try again later." };
+  }
+  if (response.ok) return { kind: "result", data: (await response.json()) as VerifyResult };
+  if (response.status === 404) return { kind: "not-found", message: "Record not found. Please check the record ID." };
+  if (response.status === 429) {
+    // REQ_NF13
+    return { kind: "too-many", message: "Too many checks from this connection. Please wait a minute and try again." };
+  }
+  return { kind: "unavailable", message: "Verification is temporarily unavailable. Please try again later." };
 }

@@ -590,6 +590,90 @@ code {
   margin-top: 16px;
 }
 
+/* ---------- Public verification page (UC010), phone-first ---------- */
+
+.verify {
+  min-height: 100vh;
+  padding: 24px 16px 48px;
+}
+
+.verify-inner {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.verify-inner h1 {
+  margin-top: 16px;
+}
+
+.verify-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.verify-form .field {
+  flex: 1 1 240px;
+}
+
+.verify-form .field input {
+  width: 100%;
+  font-family: var(--font-mono);
+}
+
+.verify-result {
+  margin-top: 8px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left-width: 6px;
+  border-radius: var(--radius);
+}
+
+.verify-verified {
+  border-left-color: var(--green-text);
+}
+
+.verify-mismatch {
+  border-left-color: var(--red-text);
+}
+
+.verify-pending {
+  border-left-color: var(--amber-border);
+}
+
+.verify-banner {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.verify-banner p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.verify-values {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.verify-values dd,
+.verify-values dd:first-of-type {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.verify-proof dd,
+.verify-proof dd:first-of-type {
+  font-size: 13px;
+  font-weight: 400;
+}
+
 /* ---------- Smaller screens (works down to 360px, REQ_NF10) ---------- */
 
 @media (max-width: 1024px) {
@@ -626,7 +710,8 @@ code {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .summary {
+  .summary,
+  .verify-values {
     grid-template-columns: minmax(0, 1fr);
   }
 

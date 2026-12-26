@@ -151,6 +151,11 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.SessionAuthentication',
     ],
+    # REQ_NF13: the public verification page allows 30 requests a minute per IP address.
+    'DEFAULT_THROTTLE_RATES': {'verify': os.getenv('VERIFY_RATE') or '30/min'},
+    # The browser reaches Django through the Next.js proxy (frontend/next.config.ts), which adds
+    # one X-Forwarded-For entry. Set to 0 if Django is ever reached directly.
+    'NUM_PROXIES': int(os.getenv('NUM_PROXIES') or 1),
 }
 
 # After logging in at /api-auth/login/ while developing, show who is logged in.

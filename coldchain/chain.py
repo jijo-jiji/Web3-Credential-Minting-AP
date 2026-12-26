@@ -62,6 +62,15 @@ class SealContract:
         w3 = Web3(Web3.HTTPProvider(settings.SEPOLIA_RPC_URL, request_kwargs={"timeout": 30}))
         return cls(w3, settings.SEAL_CONTRACT_ADDRESS, settings.SEALER_PRIVATE_KEY, settings.CHAIN_ID)
 
+    @classmethod
+    def reader_from_settings(cls) -> "SealContract":
+        """A read-only connection for verification (UC010): no sealer key needed."""
+        missing = [name for name in ("SEPOLIA_RPC_URL", "SEAL_CONTRACT_ADDRESS") if not getattr(settings, name, "")]
+        if missing:
+            raise ChainNotConfigured(f"set {', '.join(missing)} in the server's environment")
+        w3 = Web3(Web3.HTTPProvider(settings.SEPOLIA_RPC_URL, request_kwargs={"timeout": 10}))
+        return cls(w3, settings.SEAL_CONTRACT_ADDRESS, chain_id=settings.CHAIN_ID)
+
     def root_of(self, day: date) -> bytes:
         """The stored root of a day, or 32 zero bytes if it isn't sealed (read-only, no gas)."""
         try:

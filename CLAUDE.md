@@ -45,13 +45,14 @@ public verification page only); Scheduler (timed job that starts the daily seal)
   - `record_import.py` (row checks, saving, the fingerprint hook), `spreadsheets.py` (reading
     .csv and .xlsx), `background.py` (the job runner: a thread until TBD-8 is decided).
   - `fingerprints.py` (UC006), `merkle.py` (RFC 9162 tree), `chain.py` (the sealing contract
-    through web3.py) and `sealing.py` (UC008 daily seal, and `check_record` for UC010).
+    through web3.py), `sealing.py` (UC008 daily seal, and `check_record` for UC010) and
+    `verification.py` (UC010 public endpoint).
   - `dates.py`: Malaysia dates. `demo.py`: TC022 demo data. `management/commands/`: `seed_demo`,
     `convert_nepal_file`. `tests/`: one file per module, `test_import.py` for TC004.
 - `contracts/`: the sealing contract (`src/ImmutalSeal.sol`, SRS Table 7), its ABI in `abi/`,
   tests on an in-memory chain, and the Remix deploy steps in `contracts/README.md`.
 - `frontend/`: Next.js 16 (App Router, TypeScript, plain CSS). Pages in `app/(app)/` (dashboard,
-  import), their parts in `components/dashboard/` and `components/import/`. Every API call goes
+  import) and the public `app/verify/` (UC010), their parts in `components/dashboard/` and `components/import/`. Every API call goes
   through `lib/api.ts`; `next.config.ts` passes `/api/v1/*` and `/api-auth/*` on to Django, and
   `lib/session.ts` asks Django who is logged in. See `frontend/README.md`.
 - `docs/`: use-case model (UC001 to UC023, REQ_F101 to REQ_F703, test case IDs) and SRS summary
@@ -139,6 +140,17 @@ supervisor asked for a thin end-to-end prototype, with the dashboard limited to 
 - `sealing.check_record(record, contract)` gives Verified, Mismatch or Pending (REQ_F402). It
   recomputes the fingerprint from the fields and never trusts the stored one.
 - Real-chain tests need `pip install -r contracts/requirements-dev.txt`; without it they skip.
+
+## Public verification (UC010), built
+
+- Page `/verify` (frontend, outside the login shell, phone-first); `/verify?id=REC-2027-000101`
+  checks at once. API `GET /api/v1/verify/records/<record ID>/` in `verification.py`: no login,
+  30 requests a minute per IP (REQ_NF13, `VERIFY_RATE`; `NUM_PROXIES=1` for the Next.js proxy).
+- Record ID: `REC-<year saved, Malaysia>-<database id, 6 digits>`. The admin's Record list shows it.
+- Answers with the SCN-10 sentences exactly; 404 "Record not found…"; 503 "Verification is
+  temporarily unavailable…" when the chain can't be read, so never VERIFIED unchecked (REQ_F402).
+  Only the record asked for (REQ_F406). Reading needs `SEPOLIA_RPC_URL` and
+  `SEAL_CONTRACT_ADDRESS` only, no key. Download Certificate (UC012) waits for FYP2.
 
 ## Commands (Windows)
 

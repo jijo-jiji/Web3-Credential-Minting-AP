@@ -123,3 +123,32 @@ export interface RejectedRowsPage {
   page_size: number;
   results: RejectedRow[];
 }
+
+// ---------- Public record verification (UC010) ----------
+
+/** GET /api/v1/verify/records/<record ID>/: the record asked for, and nothing else (REQ_F406). */
+export interface VerifyResult {
+  result: "VERIFIED" | "MISMATCH" | "PENDING";
+  /** The banner sentence, exactly as SCN-10 words it. */
+  message: string;
+  record: {
+    id: string;
+    type: string;
+    company: string;
+    logger: string | null;
+    product: string | null;
+    location: string;
+    recorded_at: string;
+    temperature_c: number | null;
+    fingerprint: string;
+  };
+  /** Null while the record is pending. */
+  seal: {
+    date: string;
+    merkle_root: string;
+    contract_address: string;
+    tx_hash: string;
+    tx_url: string | null;
+  } | null;
+  certificate_available: boolean;
+}

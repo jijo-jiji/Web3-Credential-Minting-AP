@@ -125,6 +125,7 @@ app/
   layout.tsx                 fonts and global styles
   page.tsx                   sends each user to their role's home page, or to Log in
   login/page.tsx             Log in, which opens Django's login page until UC002
+  verify/page.tsx            public record verification (UC010): no login; ?id=REC-... checks at once
   (app)/layout.tsx           app shell: top bar and side menu of the logged-in user
   (app)/dashboard/page.tsx   the dashboard page
   (app)/import/page.tsx      the Import records page (UC004)
@@ -136,6 +137,7 @@ components/
   StatusBadge.tsx            status badges (amber, green, red)
   dashboard/                 the dashboard's view, filters and loading cards
   import/                    the import page's steps and tables
+  verify/                    the verification form and result
 lib/
   api.ts                     every call to Django goes through here
   session.ts                 who is logged in, asked from Django for each page
