@@ -100,6 +100,17 @@ class VerifyRecordTests(SealTestCase):
             response = self.verify(record_code(pending))
         self.assertEqual((response.status_code, response.json()), (503, unavailable))
 
+    def test_a_seal_with_no_contract_is_never_verified(self):
+        # seed_demo's stand-in seal names no contract; it must not crash or verify.
+        records = self.add_readings(2, DAY)
+        seal = self.seal()
+        seal.contract_address = ""
+        seal.save(update_fields=["contract_address"])
+        with mock.patch.object(self.contract, "at", side_effect=ValueError("not an address")):
+            response = self.verify(record_code(records[0]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["result"], "MISMATCH")
+
     # REQ_NF13
     @override_settings(REST_FRAMEWORK={"DEFAULT_THROTTLE_RATES": {"verify": "30/min"}, "NUM_PROXIES": 1})
     def test_thirty_requests_a_minute_per_ip_address(self):

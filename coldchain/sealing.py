@@ -224,5 +224,9 @@ def check_record(record: Record, contract: SealContract) -> str:
         rebuilt = root_from_path(proof["index"], proof["size"], leaf, path)
     except (KeyError, TypeError, ValueError):
         return Verdict.MISMATCH
+    # A seal this job made always names its contract. One without (seed_demo's stand-in seal) has
+    # nothing on-chain behind it, so it can never be Verified.
+    if not seal.contract_address:
+        return Verdict.MISMATCH
     stored = contract.at(seal.contract_address).root_of(seal.seal_date)
     return Verdict.VERIFIED if stored == rebuilt else Verdict.MISMATCH

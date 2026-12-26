@@ -111,6 +111,8 @@ supervisor asked for a thin end-to-end prototype, with the dashboard limited to 
 - Demo story: import one Nepal logger file; the dashboard shows it pending seal. Azizi seals by hand:
   Last seal turns Confirmed with an Etherscan link. Verify a reading: Verified. Set one freezing
   reading to 4.0 °C in the database and verify again: Mismatch.
+- Step-by-step commands: `docs/fyp1-demo-runbook.md`. Import the day before and seal "yesterday"
+  live: the dashboard's Last seal only shows seals dated before the day it shows.
 
 ## Record import (UC004), built
 
