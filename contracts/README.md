@@ -80,6 +80,17 @@ Every root is permanent, so do not send a test seal for a date that real records
 
 The full TC008.3 runs after the first real seal, as the STP describes.
 
+### 6. Check the server's settings
+Once the settings below are in the server's `.env`, run:
+
+```
+python manage.py check_chain
+```
+
+It reads the chain only (no transaction, no gas, never prints the key) and checks that the RPC is
+Sepolia, the address holds ImmutalSeal, the key's wallet has `SEALER_ROLE`, isn't the admin, and
+has enough Sepolia ETH. It ends with "Ready to seal." or names what to fix.
+
 ## Settings for the sealing job
 
 The daily seal (`coldchain/sealing.py`, `python manage.py seal_day`) reads these from the

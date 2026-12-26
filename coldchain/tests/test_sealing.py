@@ -248,9 +248,8 @@ class SealFailureTests(SealTestCase):
             call_command("seal_day", "--date", "2027-03-01", stdout=StringIO(), stderr=StringIO())
 
 
-@skipUnless(HAVE_ETH_TESTER, "pip install -r contracts/requirements-dev.txt to run the real-chain tests")
-class RealChainTests(SealTestCase):
-    """The seal job against the compiled ImmutalSeal contract on an in-memory chain."""
+class DeployedContractTestCase(SealTestCase):
+    """A fresh ImmutalSeal from contracts/build on an in-memory chain, with a funded sealer."""
 
     def setUp(self):
         super().setUp()
@@ -268,6 +267,11 @@ class RealChainTests(SealTestCase):
             factory.constructor(admin, sealer.address).transact({"from": admin}))
         self.contract = SealContract(w3, receipt.contractAddress, sealer.key.hex())
         self.admin, self.w3 = admin, w3
+
+
+@skipUnless(HAVE_ETH_TESTER, "pip install -r contracts/requirements-dev.txt to run the real-chain tests")
+class RealChainTests(DeployedContractTestCase):
+    """The seal job against the compiled ImmutalSeal contract on an in-memory chain."""
 
     def test_seal_and_verify_on_the_contract(self):
         self.add_readings(9, DAY)
@@ -315,3 +319,50 @@ class SealCommandTests(SealTestCase):
         with mock.patch("coldchain.management.commands.seal_day.malaysia_today", return_value=DAY):
             with self.assertRaises(CommandError):
                 call_command("seal_day", "--date", "2027-03-05", stdout=StringIO(), stderr=StringIO())
+
+
+@skipUnless(HAVE_ETH_TESTER, "pip install -r contracts/requirements-dev.txt to run the real-chain tests")
+class ChainCheckTests(DeployedContractTestCase):
+    """manage.py check_chain's read-only checks (contracts/README.md step 5)."""
+
+    def run_checks(self, contract):
+        from coldchain.chain_check import check_contract
+
+        return {r.text.split(":")[0]: r for r in check_contract(contract, self.w3.eth.chain_id)}
+
+    def test_a_correct_deployment_passes(self):
+        results = self.run_checks(self.contract)
+        self.assertTrue(all(r.ok for r in results.values()), results)
+        self.assertIn("sealer wallet has SEALER_ROLE", results)
+
+    def test_wrong_key_wrong_address_and_wrong_network_fail(self):
+        from coldchain.chain import SealContract
+
+        stranger = self.w3.eth.account.create()
+        results = self.run_checks(SealContract(self.w3, self.contract.address, stranger.key.hex()))
+        self.assertFalse(results["sealer wallet doesn't have SEALER_ROLE"].ok)
+        self.assertFalse(results["sealer balance 0.0000 ETH"].ok)
+        self.assertFalse(results["sealer balance 0.0000 ETH"].warning)  # no gas at all: can't seal
+
+        from coldchain.chain_check import check_contract
+
+        nowhere = SealContract(self.w3, stranger.address, stranger.key.hex())
+        (network, missing) = check_contract(nowhere, 1)
+        self.assertFalse(network.ok)
+        self.assertIn("no contract at", missing.text)
+
+    def test_the_command_never_prints_the_key(self):
+        out = StringIO()
+        with override_settings(SEPOLIA_RPC_URL="http://unused", SEAL_CONTRACT_ADDRESS=self.contract.address,
+                               SEALER_PRIVATE_KEY=self.contract._sealer.key.hex(), CHAIN_ID=self.w3.eth.chain_id), \
+                mock.patch("coldchain.chain.Web3.HTTPProvider", return_value=self.w3.provider):
+            call_command("check_chain", stdout=out)
+        self.assertIn("Ready to seal.", out.getvalue())
+        self.assertNotIn(self.contract._sealer.key.hex().removeprefix("0x"), out.getvalue())
+
+        with override_settings(SEPOLIA_RPC_URL="http://unused", SEAL_CONTRACT_ADDRESS=self.contract.address,
+                               SEALER_PRIVATE_KEY="0x1234-not-a-key"), \
+                mock.patch("coldchain.chain.Web3.HTTPProvider", return_value=self.w3.provider):
+            with self.assertRaisesMessage(CommandError, "SEALER_PRIVATE_KEY isn't a valid private key") as raised:
+                call_command("check_chain", stdout=StringIO())
+        self.assertNotIn("1234", str(raised.exception))
