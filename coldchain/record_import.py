@@ -27,6 +27,7 @@ from typing import Any
 from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
+from . import fingerprints
 from .background import run_in_background
 from .dates import MALAYSIA
 from .models import Company, DataLogger, ImportRejectedRow, Product, Record, RecordImport
@@ -465,12 +466,10 @@ def _insert_all(records: list[Record]) -> None:
 def give_fingerprints(records: list[Record]) -> None:
     """Where every new record gets its salted SHA-256 fingerprint, just before it's saved.
 
-    TODO(UC006, Azizi): call the fingerprint code here. It gets one batch of new readings
-    (unsaved Record objects, up to BATCH_SIZE of them) and should fill in each one's salt and
-    fingerprint. The records don't get their IDs when they're saved (see _insert_all), so the
-    fingerprint shouldn't need one; if it must, look the saved records up by logger and
-    recorded_at after the insert. Until then both fields stay empty.
+    Azizi's fingerprint code (UC006, coldchain/fingerprints.py) fills in each record's salt and
+    fingerprint. It needs no record ID. If it fails, the batch isn't saved (SCN-6 E1).
     """
+    fingerprints.give_fingerprints(records)
 
 
 def mark_if_stalled(record_import: RecordImport) -> RecordImport:

@@ -44,6 +44,8 @@ public verification page only); Scheduler (timed job that starts the daily seal)
     `/api/v1/products/`, `/api/v1/me/` and `/api/v1/records/imports/`.
   - `record_import.py` (row checks, saving, the fingerprint hook), `spreadsheets.py` (reading
     .csv and .xlsx), `background.py` (the job runner: a thread until TBD-8 is decided).
+  - `fingerprints.py` (UC006), `merkle.py` (RFC 9162 tree), `chain.py` (the sealing contract
+    through web3.py) and `sealing.py` (UC008 daily seal, and `check_record` for UC010).
   - `dates.py`: Malaysia dates. `demo.py`: TC022 demo data. `management/commands/`: `seed_demo`,
     `convert_nepal_file`. `tests/`: one file per module, `test_import.py` for TC004.
 - `contracts/`: the sealing contract (`src/ImmutalSeal.sol`, SRS Table 7), its ABI in `abi/`,
@@ -118,10 +120,25 @@ supervisor asked for a thin end-to-end prototype, with the dashboard limited to 
 - Jobs run in a thread of the web server (`background.py`) until TBD-8 picks a runner;
   `RUN_JOBS_IN_BACKGROUND = False` runs them inline, as the tests do. An upload waits in
   `MEDIA_ROOT` (`media/`, git-ignored, never served) and is deleted when its import ends.
-- Azizi's fingerprint code (UC006) plugs in at `give_fingerprints()` in `record_import.py`.
+- `give_fingerprints()` in `record_import.py` calls Azizi's fingerprint code (UC006).
 - Demo data: Mendeley Data "Long-range freeze-preventive vaccine carriers in Nepal" (DOI
   10.17632/j277dvs69g.1, CC BY 4.0: credit the authors); `convert_nepal_file` makes an import file.
   Most readings above 8 °C are idle carriers, not real excursions.
+
+## Fingerprints and daily seal (UC006, UC008), built
+
+- Fingerprint: `SHA-256(16-byte salt || RFC 8785 JSON)` of company, type, logger code, product
+  code, location, recorded_at (Malaysia time) and temperature in hundredths. No record ID: the
+  import saves without reading IDs back, so the fingerprint is made before there is one.
+- `python manage.py seal_day [--date YYYY-MM-DD] [--retries N]` seals every Pending Seal record
+  saved before the end of that day (default yesterday) into one RFC 9162 tree, sends
+  `sealDay(YYYYMMDD, root)`, then saves the tx hash, block and each record's proof
+  (`{"index", "size", "path"}`). Retries 3 times, 10 minutes apart (REQ_F303). Safe to rerun.
+- Settings (server `.env` only): `SEPOLIA_RPC_URL`, `SEAL_CONTRACT_ADDRESS`, `SEALER_PRIVATE_KEY`,
+  optional `CHAIN_ID`, `SEAL_RETRIES`, `SEAL_RETRY_DELAY_SECONDS`.
+- `sealing.check_record(record, contract)` gives Verified, Mismatch or Pending (REQ_F402). It
+  recomputes the fingerprint from the fields and never trusts the stored one.
+- Real-chain tests need `pip install -r contracts/requirements-dev.txt`; without it they skip.
 
 ## Commands (Windows)
 
@@ -130,6 +147,7 @@ venv\Scripts\activate
 python manage.py runserver     # backend at http://localhost:8000
 python manage.py seed_demo     # TC022 demo data and logins (DEBUG only); --no-readings: logins only
 python manage.py convert_nepal_file "<logger file>.csv"   # a Nepal file, ready to import
+python manage.py seal_day --retries 0   # seal yesterday now (UC008); --date YYYY-MM-DD for another day
 python manage.py test; python manage.py check
 cd frontend; npm run dev       # frontend at http://localhost:3000 (npm run build to check)
 ```

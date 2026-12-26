@@ -28,6 +28,7 @@ from openpyxl import Workbook
 from coldchain import record_import
 from coldchain.dates import malaysia_time, malaysia_today
 from coldchain.demo import COLDLINK, MEDICHILL, create_demo_data
+from coldchain.fingerprints import fingerprint_matches
 from coldchain.models import Company, DataLogger, Product, Record, RecordImport
 from coldchain.record_import import FAILED_MESSAGE, STALLED_MESSAGE, _BatchSaver
 
@@ -296,11 +297,14 @@ class ImportValidFileTests(ImportTestCase):
         )
         by_django.refresh_from_db()
 
-        columns = ["company_id", "product_id", "logger_id", "record_type", "location", "salt",
-                   "fingerprint", "seal_id", "merkle_proof", "status"]
+        columns = ["company_id", "product_id", "logger_id", "record_type", "location",
+                   "seal_id", "merkle_proof", "status"]
         self.assertEqual(
             {c: getattr(imported, c) for c in columns}, {c: getattr(by_django, c) for c in columns}
         )
+        # REQ_F205: the import fingerprints each record (UC006); the ORM alone doesn't.
+        self.assertEqual(len(imported.salt), 32)
+        self.assertTrue(fingerprint_matches(imported))
         self.assertEqual(imported.status, "Pending Seal")
         self.assertEqual(imported.recorded_at, malaysia_time(date(2027, 4, 1), 8, 0))
         self.assertEqual(imported.temperature_c, Decimal("4.50"))

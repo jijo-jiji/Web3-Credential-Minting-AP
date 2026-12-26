@@ -124,6 +124,9 @@ class Seal(models.Model):
     block_no = models.PositiveBigIntegerField(null=True, blank=True)
     contract_address = models.CharField(max_length=42, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    # REQ_F303: tries in the latest run (the first and up to 3 retries), and why the last failed.
+    attempts = models.PositiveSmallIntegerField(default=0)
+    error = models.TextField(blank=True)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -166,13 +169,12 @@ class Record(models.Model):
     temperature_c = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
     location = models.CharField(max_length=200, blank=True)
 
-    # TODO(UC006, Azizi): the fingerprint code fills in the salt and the salted SHA-256
-    # fingerprint when a record is saved (REQ_F205). Both stay empty until then.
+    # UC006, REQ_F205: filled in when the record is saved (coldchain/fingerprints.py).
     salt = models.CharField(max_length=64, blank=True, help_text="Hex.")
     fingerprint = models.CharField(max_length=64, blank=True, help_text="Hex SHA-256, 64 digits.")
 
-    # TODO(UC008, Azizi): the daily seal links the record to its seal, stores its Merkle proof
-    # and sets the status to Sealed.
+    # UC008: the daily seal links the record to its seal, stores its Merkle proof
+    # ({"index", "size", "path"}) and sets the status to Sealed (coldchain/sealing.py).
     seal = models.ForeignKey(
         Seal, on_delete=models.PROTECT, null=True, blank=True, related_name="records"
     )

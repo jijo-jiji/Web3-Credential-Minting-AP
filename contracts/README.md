@@ -82,13 +82,14 @@ The full TC008.3 runs after the first real seal, as the STP describes.
 
 ## Settings for the sealing job
 
-The daily seal (UC008) is not built yet. When it is, it will need these server environment
-settings, kept configurable because Sepolia may be replaced. The names are a proposal:
+The daily seal (`coldchain/sealing.py`, `python manage.py seal_day`) reads these from the
+server's environment. Put them in the server's `.env`, never in the repo:
 
 | Setting | Value |
 |---|---|
 | `SEPOLIA_RPC_URL` | Alchemy Sepolia HTTPS endpoint (DE-1) |
-| `CHAIN_ID` | `11155111` |
 | `SEAL_CONTRACT_ADDRESS` | The address from step 3 |
-| `SEALER_PRIVATE_KEY` | The sealer wallet's key, only in the server's `.env` (REQ_NF05) |
+| `SEALER_PRIVATE_KEY` | The sealer wallet's key (REQ_NF05). MetaMask: account details, Show private key |
+| `CHAIN_ID` | Optional, default `11155111` (Sepolia) |
+| `SEAL_RETRIES`, `SEAL_RETRY_DELAY_SECONDS` | Optional, default 3 and 600 (REQ_F303) |
 | `EXPLORER_TX_URL` | Already in `core/settings.py`, defaults to Sepolia Etherscan |

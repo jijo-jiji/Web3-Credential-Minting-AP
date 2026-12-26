@@ -160,6 +160,17 @@ LOGIN_REDIRECT_URL = '/api/v1/me/'
 # It's a setting because Sepolia may be replaced.
 EXPLORER_TX_URL = os.getenv('EXPLORER_TX_URL') or 'https://sepolia.etherscan.io/tx/'
 
+# The daily seal (UC008) and the sealing contract (contracts/README.md). Chain settings stay
+# configurable because Sepolia may be replaced. The sealer's key lives only in the server's
+# environment, never in code, the database or logs (REQ_NF05).
+SEPOLIA_RPC_URL = os.getenv('SEPOLIA_RPC_URL', '')
+SEAL_CONTRACT_ADDRESS = os.getenv('SEAL_CONTRACT_ADDRESS', '')
+SEALER_PRIVATE_KEY = os.getenv('SEALER_PRIVATE_KEY', '')
+CHAIN_ID = int(os.getenv('CHAIN_ID') or 11155111)
+# REQ_F303: a failed seal is retried up to 3 times, 10 minutes apart.
+SEAL_RETRIES = int(os.getenv('SEAL_RETRIES') or 3)
+SEAL_RETRY_DELAY_SECONDS = int(os.getenv('SEAL_RETRY_DELAY_SECONDS') or 600)
+
 # Record import (UC004). An uploaded file waits here until its import ends, and is then
 # deleted. Nothing in this folder is ever served to the browser: there is no MEDIA_URL route.
 MEDIA_ROOT = BASE_DIR / 'media'

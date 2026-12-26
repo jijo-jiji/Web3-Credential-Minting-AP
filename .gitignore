@@ -32,6 +32,5 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Sealing contract (contracts/): dependencies and compiler output
+# Sealing contract (contracts/): dependencies. build/ is committed: the tests deploy its bytecode
 contracts/node_modules/
-contracts/build/
