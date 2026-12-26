@@ -1,0 +1,94 @@
+# Sealing contract (UC008)
+
+`src/ImmutalSeal.sol` stores one Merkle root per Malaysia date on Ethereum Sepolia. It follows
+SRS v1.0 Table 7 exactly:
+
+| Function or event | Who | What it does |
+|---|---|---|
+| `sealDay(uint32 day, bytes32 root)` | `SEALER_ROLE` only | Stores the day's root. Reverts with `Date already sealed` if the day has a root, `Root is zero` for a zero root, and OpenZeppelin's `AccessControlUnauthorizedAccount` for any other wallet. Emits `DaySealed`. |
+| `rootOf(uint32 day) returns (bytes32)` | Anyone, read-only | The stored root, or zero if the day is not sealed. |
+| `DaySealed(uint32 day, bytes32 root, address sealer)` | Event | One per seal, for Sepolia Etherscan. |
+| `grantRole`, `revokeRole` | `DEFAULT_ADMIN_ROLE` | Give or remove the sealer role, for example when the server wallet is replaced. |
+
+`day` is the Malaysia date as the number `YYYYMMDD`, for example `20270301`. A stored root can
+never be changed or removed, and there is no upgrade path: a fix means a new contract at a new
+address, which is why every `Seal` row stores its `contract_address`.
+
+## Test before deploying
+
+```bash
+cd contracts
+npm install
+npm run compile
+pip install -r requirements-dev.txt
+python -m unittest discover -s test
+```
+
+`npm run compile` uses the pinned solc 0.8.39 and OpenZeppelin Contracts 5.6.1, and writes
+`abi/ImmutalSeal.json` (committed; the Django sealing job reads it) and `build/` (ignored). The
+11 tests run on an in-memory chain and cover REQ_F302, REQ_F304 and both steps of TC008.3.
+
+## Deploy to Sepolia with Remix and MetaMask
+
+This follows the tools in SRS section 2.5 and the STP: Remix IDE, MetaMask, Alchemy and Sepolia
+Etherscan. Do it on your own computer. No private key ever goes in this repo or in chat.
+
+### 1. Prepare two wallets
+In MetaMask, switch to the Sepolia test network and use two accounts:
+
+- **Admin wallet** (team, stays in MetaMask): gets `DEFAULT_ADMIN_ROLE`. It deploys the contract
+  and can replace the sealer later.
+- **Sealer wallet** (server): a fresh account used only for sealing. Its private key will live
+  only in the server's environment (REQ_NF05). It must not be the admin wallet.
+
+Fund both with free Sepolia ETH from a public faucet (for example the Google Cloud Web3 faucet or
+the Alchemy Sepolia faucet). The admin needs enough for one deployment (about 450,000 gas); the sealer needs enough
+for daily seals (about 50,000 gas each).
+
+### 2. Compile in Remix
+1. Open https://remix.ethereum.org and create `ImmutalSeal.sol`. Paste the contents of
+   `src/ImmutalSeal.sol`.
+2. Optional, to build with exactly the tested library: change the import to
+   `@openzeppelin/contracts@5.6.1/access/AccessControl.sol`.
+3. In **Solidity compiler**, choose compiler `0.8.39`, open **Advanced configurations**, tick
+   **Enable optimization** with `200` runs and set **EVM version** to `cancun`. These match
+   `scripts/compile.mjs`.
+4. Select **Compile ImmutalSeal.sol**. It must finish without errors.
+
+### 3. Deploy
+1. In **Deploy & run transactions**, set **Environment** to **Injected Provider - MetaMask**.
+   Check that Remix shows `Sepolia (11155111)` and the **admin** account.
+2. Choose contract `ImmutalSeal`, then fill the constructor: `admin` = admin wallet address,
+   `sealer` = sealer wallet address.
+3. Select **Deploy** and confirm in MetaMask.
+4. Write down the contract address, the deployment transaction hash and its block number. They
+   go in the seal settings, the report and the certificate (REQ_F406).
+
+### 4. Publish the source on Sepolia Etherscan
+Use Remix's **Contract Verification** plugin (enable it in the Plugin manager) with an Etherscan
+API key, select Sepolia and the deployed address, and verify. Sourcify can be ticked too. Once
+verified, anyone can read the code on Etherscan and see it has no way to overwrite a root.
+
+### 5. Check it without sealing a real date
+Every root is permanent, so do not send a test seal for a date that real records will use.
+
+- In Remix's deployed-contract panel, `rootOf(20270301)` returns zero.
+- `hasRole(SEALER_ROLE, <sealer>)` is `true`, and `hasRole(SEALER_ROLE, <admin>)` is `false`.
+  `SEALER_ROLE` returns `0xf532a757…`, the keccak-256 hash of `SEALER_ROLE`.
+- From the admin account, `sealDay(20270308, <any 32 bytes>)`: Remix's gas estimate warns that
+  the transaction will fail. Cancel it in MetaMask. This previews TC008.3 step 1 for free.
+
+The full TC008.3 runs after the first real seal, as the STP describes.
+
+## Settings for the sealing job
+
+The daily seal (UC008) is not built yet. When it is, it will need these server environment
+settings, kept configurable because Sepolia may be replaced. The names are a proposal:
+
+| Setting | Value |
+|---|---|
+| `SEPOLIA_RPC_URL` | Alchemy Sepolia HTTPS endpoint (DE-1) |
+| `CHAIN_ID` | `11155111` |
+| `SEAL_CONTRACT_ADDRESS` | The address from step 3 |
+| `SEALER_PRIVATE_KEY` | The sealer wallet's key, only in the server's `.env` (REQ_NF05) |
+| `EXPLORER_TX_URL` | Already in `core/settings.py`, defaults to Sepolia Etherscan |

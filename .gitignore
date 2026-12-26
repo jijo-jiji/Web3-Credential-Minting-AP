@@ -31,3 +31,7 @@ local_settings.py
 Thumbs.db
 .idea/
 .vscode/
+
+# Sealing contract (contracts/): dependencies and compiler output
+contracts/node_modules/
+contracts/build/

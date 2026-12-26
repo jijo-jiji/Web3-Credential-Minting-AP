@@ -46,6 +46,8 @@ public verification page only); Scheduler (timed job that starts the daily seal)
     .csv and .xlsx), `background.py` (the job runner: a thread until TBD-8 is decided).
   - `dates.py`: Malaysia dates. `demo.py`: TC022 demo data. `management/commands/`: `seed_demo`,
     `convert_nepal_file`. `tests/`: one file per module, `test_import.py` for TC004.
+- `contracts/`: the sealing contract (`src/ImmutalSeal.sol`, SRS Table 7), its ABI in `abi/`,
+  tests on an in-memory chain, and the Remix deploy steps in `contracts/README.md`.
 - `frontend/`: Next.js 16 (App Router, TypeScript, plain CSS). Pages in `app/(app)/` (dashboard,
   import), their parts in `components/dashboard/` and `components/import/`. Every API call goes
   through `lib/api.ts`; `next.config.ts` passes `/api/v1/*` and `/api-auth/*` on to Django, and
