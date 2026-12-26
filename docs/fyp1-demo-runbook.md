@@ -7,7 +7,7 @@ Rehearsed on 26/12/2026 against ImmutalSeal on an in-memory chain, through the r
 2,880-reading logger file imported, sealed in one try, VERIFIED, then MISMATCH after a
 freezing reading was set to 4.0 °C, while an untouched reading stayed VERIFIED.
 
-## Two things to know first
+## Three things to know first
 
 - **Every date can be sealed once, forever.** Don't seal a date you need later. A rehearsal on
   Sepolia uses up its date.
@@ -15,6 +15,10 @@ freezing reading was set to 4.0 °C, while an untouched reading stayed VERIFIED.
   day D normally runs at 00:05 on D+1). After sealing today's records, today's dashboard still
   says "No seals yet"; it shows on tomorrow's. So the demo imports the day before and seals
   "yesterday", exactly as the 00:05 job would.
+
+- **Rehearse with a different Nepal logger file than the demo's.** The import skips a reading it
+  already has (same logger and time, REQ_F203), so a file imported in the rehearsal adds nothing
+  on the demo day if the database is the same.
 
 ## Once, before the demo
 
