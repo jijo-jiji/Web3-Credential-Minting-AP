@@ -91,6 +91,21 @@ It reads the chain only (no transaction, no gas, never prints the key) and check
 Sepolia, the address holds ImmutalSeal, the key's wallet has `SEALER_ROLE`, isn't the admin, and
 has enough Sepolia ETH. It ends with "Ready to seal." or names what to fix.
 
+## Current deployment (Sepolia)
+
+Deployed on 2026-12-26 from commit `40d648b` with the settings in step 2 and the import pinned to
+OpenZeppelin Contracts 5.6.1.
+
+| Item | Value |
+|---|---|
+| Contract address | [`0x1FD9B4f2E5759C820514889f9C90EE524240eD22`](https://sepolia.etherscan.io/address/0x1FD9B4f2E5759C820514889f9C90EE524240eD22) |
+| Deployment transaction | [`0xc67a208f09ac726aba4589a8a1f464251cfbcf8cdda9f09d91984a651dae0ed2`](https://sepolia.etherscan.io/tx/0xc67a208f09ac726aba4589a8a1f464251cfbcf8cdda9f09d91984a651dae0ed2) |
+| Block number | `12414985` |
+| Admin (`DEFAULT_ADMIN_ROLE`) | `0xfb89ae0e02292e909a66d0da811f12630b1789ee` |
+| Sealer (`SEALER_ROLE`) | `0xfcBe014f5d94C417CC0a2d94D9aCf3A1e9c637A7` |
+| Source verified | Sourcify and Blockscout, through Remix |
+| Gas | Deployment used 2,808,146. One `sealDay` was estimated at 131,762 (not sent). |
+
 ## Settings for the sealing job
 
 The daily seal (`coldchain/sealing.py`, `python manage.py seal_day`) reads these from the
