@@ -107,6 +107,12 @@ OpenZeppelin Contracts 5.6.1.
 | Sealer (`SEALER_ROLE`) | `0xfcBe014f5d94C417CC0a2d94D9aCf3A1e9c637A7` |
 | Source verified | Sourcify and Blockscout, through Remix |
 | Gas | Deployment used 2,808,146. One `sealDay` was estimated at 131,762 (not sent). |
+| Bytecode check | 2026-12-26: the deployment's creation code equals `build/ImmutalSeal.json` apart from the compiler's metadata hash (Remix's file path), compiler 0.8.39; constructor args are the admin and sealer above |
+
+The gas is higher than on the in-memory test chain (about 442,000 and 49,000) because Sepolia now
+charges much more for creating new state. On 26/12/2026 a transfer to an existing account was
+estimated at 21,000 gas, but to a new account at 207,391. A seal stores one new root, so it costs
+more; the code is the same. Gas prices on Sepolia were tiny that day, so 0.03 ETH covers many seals.
 
 ## Settings for the sealing job
 
