@@ -206,6 +206,18 @@ class Verdict:
     PENDING = "Pending"
 
 
+def root_from_proof(record: Record) -> bytes | None:
+    """The day's root as this record's current fields, salt and Merkle proof give it, or None if
+    they can't give one."""
+    try:
+        proof = record.merkle_proof
+        leaf = leaf_hash(bytes.fromhex(compute_fingerprint(record, record.salt)))
+        path = [bytes.fromhex(h.removeprefix("0x")) for h in proof["path"]]
+        return root_from_path(proof["index"], proof["size"], leaf, path)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+
+
 # UC010, REQ_F402
 def check_record(record: Record, contract: SealContract) -> str:
     """Recomputes the record's fingerprint from its current fields and salt, rebuilds the root
@@ -217,12 +229,8 @@ def check_record(record: Record, contract: SealContract) -> str:
     seal = record.seal
     if record.status != Record.Status.SEALED or seal is None or seal.status != Seal.Status.CONFIRMED:
         return Verdict.PENDING
-    try:
-        proof = record.merkle_proof
-        leaf = leaf_hash(bytes.fromhex(compute_fingerprint(record, record.salt)))
-        path = [bytes.fromhex(h.removeprefix("0x")) for h in proof["path"]]
-        rebuilt = root_from_path(proof["index"], proof["size"], leaf, path)
-    except (KeyError, TypeError, ValueError):
+    rebuilt = root_from_proof(record)
+    if rebuilt is None:
         return Verdict.MISMATCH
     # A seal this job made always names its contract. One without (seed_demo's stand-in seal) has
     # nothing on-chain behind it, so it can never be Verified.

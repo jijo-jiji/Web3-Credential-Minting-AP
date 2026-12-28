@@ -164,6 +164,7 @@ python manage.py seed_demo     # TC022 demo data and logins (DEBUG only); --no-r
 python manage.py convert_nepal_file "<logger file>.csv"   # a Nepal file, ready to import
 python manage.py check_chain    # read-only: are the chain settings right for the contract?
 python manage.py seal_day --retries 0   # seal yesterday now (UC008); --date YYYY-MM-DD for another day
+python manage.py check_day --date YYYY-MM-DD   # read-only: were records of a sealed day deleted or changed?
 python manage.py test; python manage.py check
 cd frontend; npm run dev       # frontend at http://localhost:3000 (npm run build to check)
 ```
