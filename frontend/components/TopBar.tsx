@@ -32,8 +32,8 @@ export function TopBar({ user, csrfToken }: { user: Session | null; csrfToken: s
               Log out
             </Link>
           ) : (
-            // Django's own log out, until the login screen (UC002) is built. Django only logs out
-            // on a POST that carries the CSRF token, and then sends the browser to /login.
+            // Django's own log out. Django only logs out on a POST that carries the CSRF token,
+            // and then sends the browser to /login.
             <form method="post" action="/api-auth/logout/">
               <input type="hidden" name="csrfmiddlewaretoken" value={csrfToken} />
               <input type="hidden" name="next" value="/login" />

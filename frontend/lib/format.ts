@@ -19,6 +19,23 @@ export function formatDate(isoDate: string): string {
   return `${day}/${month}/${year}`;
 }
 
+/** "2027-03-02" becomes "Tuesday". */
+export function formatWeekday(isoDate: string): string {
+  return datePart(isoDate, { weekday: "long" });
+}
+
+/** "2027-03-02" becomes "Tuesday 2 March 2027", which can't be misread as 3 February. */
+export function formatLongDate(isoDate: string): string {
+  // Put together by hand: whether "Tuesday" gets a comma differs between browser versions.
+  const day = datePart(isoDate, { day: "numeric" });
+  const month = datePart(isoDate, { month: "long" });
+  return `${formatWeekday(isoDate)} ${day} ${month} ${isoDate.slice(0, 4)}`;
+}
+
+function datePart(isoDate: string, part: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat("en-GB", { ...part, timeZone: "UTC" }).format(new Date(`${isoDate}T00:00:00Z`));
+}
+
 /** An ISO timestamp becomes "02/03/2027 09:42" in Malaysia time. */
 export function formatDateTime(iso: string): string {
   const parts = new Intl.DateTimeFormat("en-GB", {

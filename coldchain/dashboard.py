@@ -7,7 +7,7 @@ import re
 from datetime import date
 
 from django.conf import settings
-from django.db.models import Count, Q
+from django.db.models import Count, Q, QuerySet
 from rest_framework.exceptions import ValidationError
 
 from .dates import malaysia_day_bounds, malaysia_today
@@ -60,7 +60,7 @@ def dashboard_summary(company: Company, day: date, product: Product | None = Non
         "records_pending_seal": records.filter(
             created_at__lt=next_day_start, status=Record.Status.PENDING_SEAL
         ).count(),
-        "last_seal": _last_seal(company, product, day),
+        "last_seal": _last_seal(company, product, records, day),
         # TODO(UC015, FYP2): count the company's open excursion cases.
         "open_excursion_cases": 0,
         # TODO(UC017 to UC019, FYP2): count the company's shipments still on the way.
@@ -76,9 +76,11 @@ def dashboard_summary(company: Company, day: date, product: Product | None = Non
     }
 
 
-def _last_seal(company: Company, product: Product | None, day: date) -> dict | None:
+def _last_seal(
+    company: Company, product: Product | None, records: QuerySet[Record], day: date
+) -> dict | None:
     """The latest seal before that date that holds this company's records (and product's, if
-    filtered), or None if there's no seal yet.
+    filtered), or that should have held them but failed. None if there's no seal yet.
 
     A seal holds every company's records, so record_count counts only this company's records
     in it: no other company's volume leaks (REQ_NF04).
@@ -94,11 +96,37 @@ def _last_seal(company: Company, product: Product | None, day: date) -> dict | N
         .order_by("-seal_date")
         .first()
     )
+    own_count = seal.own_count if seal else 0
+
+    # REQ_F303: a failed seal newer than that one comes first, so the operator sees the failure
+    # and not only the older Confirmed seal.
+    failed_seals = Seal.objects.filter(status=Seal.Status.FAILED, seal_date__lt=day)
+    if seal is not None:
+        failed_seals = failed_seals.filter(seal_date__gt=seal.seal_date)
+    for failed_seal in failed_seals.order_by("-seal_date"):
+        missed_count = _missed_records(records, failed_seal).count()
+        if missed_count:
+            seal, own_count = failed_seal, missed_count
+            break
+
     if seal is None:
         return None
     return {
         "date": seal.seal_date.isoformat(),
         "status": seal.status,
-        "record_count": seal.own_count,
+        "record_count": own_count,
         "tx_url": f"{settings.EXPLORER_TX_URL}{seal.tx_hash}" if seal.tx_hash else None,
     }
+
+
+def _missed_records(records: QuerySet[Record], failed_seal: Seal) -> QuerySet[Record]:
+    """The records a failed seal should have sealed.
+
+    A failed seal holds no records: they stay Pending Seal and go into the next seal (REQ_F303).
+    So these are the records saved by the end of its day that are still waiting, or that a later
+    seal has picked up since.
+    """
+    _, day_end = malaysia_day_bounds(failed_seal.seal_date)
+    return records.filter(created_at__lt=day_end).filter(
+        Q(seal__isnull=True) | Q(seal__seal_date__gt=failed_seal.seal_date)
+    )

@@ -7,6 +7,7 @@
   --surface: #ffffff;
   --surface-hover: #fafaf7;
   --border: #e3e1d9;
+  --field-border: #8b8f96;
   --text: #111418;
   --muted: #5f646c;
   --accent: #1d4ed8;
@@ -47,6 +48,12 @@ a {
   color: var(--accent);
 }
 
+/* Where the keyboard is, shown the same way everywhere. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 h1 {
   margin: 0;
   font-size: 24px;
@@ -61,6 +68,18 @@ h1 {
 .mono {
   font-family: var(--font-mono);
   font-size: 13px;
+}
+
+/* A line icon, as tall as the text beside it and in its colour. */
+.icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ---------- App shell ---------- */
@@ -104,9 +123,15 @@ h1 {
   color: var(--amber-text);
 }
 
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
 .shell-body {
   display: flex;
-  min-height: calc(100vh - 59px);
+  flex: 1;
 }
 
 .sidemenu {
@@ -121,11 +146,21 @@ h1 {
 }
 
 .sidemenu a {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 8px 12px;
   border-radius: 8px;
   color: var(--text);
   text-decoration: none;
+}
+
+.sidemenu .icon {
+  color: var(--muted);
+}
+
+.sidemenu a[aria-current="page"] .icon {
+  color: inherit;
 }
 
 .sidemenu a:hover {
@@ -144,7 +179,8 @@ h1 {
   padding: 24px 28px 40px;
 }
 
-.page-header p {
+.page-header p,
+.page-day {
   margin: 4px 0 0;
 }
 
@@ -200,7 +236,7 @@ h1 {
   color: var(--text);
   min-height: 38px;
   padding: 6px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: 8px;
   background: var(--surface);
 }
@@ -227,6 +263,7 @@ h1 {
 }
 
 .card-main {
+  position: relative;
   display: block;
   flex: 1;
   padding: 16px 18px;
@@ -243,7 +280,19 @@ a.card-main:focus-visible {
   outline-offset: -2px;
 }
 
+.card-arrow {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  color: var(--field-border);
+}
+
+a.card-main:hover .card-arrow {
+  color: var(--accent);
+}
+
 .card-label {
+  padding-right: 20px;
   font-size: 13px;
   color: var(--muted);
 }
@@ -287,6 +336,7 @@ a.card-main:focus-visible {
 
 .badge {
   display: inline-block;
+  white-space: nowrap;
   padding: 1px 8px;
   border-radius: 999px;
   font-size: 12px;
@@ -421,8 +471,84 @@ code {
 }
 
 .field input[type="file"] {
-  padding: 6px;
   max-width: 100%;
+  padding: 26px 20px;
+  border: 1px dashed var(--field-border);
+  background: var(--surface-hover);
+}
+
+/* The browser's own Choose File button, made to look like the app's. */
+.field input[type="file"]::file-selector-button {
+  margin-right: 14px;
+  padding: 7px 14px;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.field input[type="file"]:enabled::file-selector-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  counter-increment: step;
+}
+
+/* The line to the next step. */
+.steps li:not(:last-child)::after {
+  content: "";
+  width: 36px;
+  height: 1px;
+  margin-left: 4px;
+  background: var(--field-border);
+}
+
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--field-border);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.steps [aria-current="step"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.steps [aria-current="step"]::before {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.steps .step-done::before {
+  content: "\2713" / "done";
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .field input[aria-invalid="true"] {
@@ -567,27 +693,219 @@ code {
   margin: 0 0 10px;
 }
 
-/* ---------- Login placeholder ---------- */
+/* ---------- Login (UC002) ---------- */
 
+/* The same two parts as the app itself: a white panel on the left, the page on the right. */
 .login {
+  display: grid;
+  grid-template-columns: minmax(380px, 460px) minmax(0, 1fr);
   min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.login-panel {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-}
-
-.login-card {
-  width: 100%;
-  max-width: 400px;
-  padding: 32px;
+  flex-direction: column;
+  padding: 28px 44px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-right: 1px solid var(--border);
 }
 
-.login-card h1 {
-  margin-top: 16px;
+.login-body {
+  margin: auto 0;
+  padding: 40px 0;
+}
+
+.login-body h1 {
+  margin-bottom: 20px;
+  font-size: 30px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.login-form .banner {
+  margin: 0;
+}
+
+.login-form .field {
+  gap: 6px;
+  font-size: 14px;
+}
+
+/* 16px: an iPhone zooms the page in on any field with smaller text. */
+.login-form .field input {
+  width: 100%;
+  min-height: 46px;
+  font-size: 16px;
+}
+
+.login-form .button {
+  min-height: 46px;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.password-box {
+  position: relative;
+}
+
+.login-form .password-box input {
+  padding-right: 68px;
+}
+
+.password-box button {
+  position: absolute;
+  inset: 4px 4px 4px auto;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.password-box button:hover {
+  background: var(--accent-soft);
+}
+
+.login-help {
+  margin: 20px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.login-about {
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 760px;
+  padding: 40px 56px;
+}
+
+.login-about .muted {
+  max-width: 56ch;
+  margin: 24px 0 0;
+  font-size: 14px;
+}
+
+.login-statement {
+  max-width: 22em;
+  margin: 0 0 24px;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.4px;
+  text-wrap: balance;
+}
+
+/* The log sheet of immutal.xyz: dark outline, square corners, hard shadow. */
+.log-sheet {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--text);
+  box-shadow: 6px 6px 0 #cfccc1;
+}
+
+.log-chart {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 230px;
+}
+
+.log-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.log-range {
+  fill: var(--accent-soft);
+}
+
+.log-limit,
+.log-midnight,
+.log-line {
+  fill: none;
+  /* The chart is stretched to its box; the lines keep their own thickness. */
+  vector-effect: non-scaling-stroke;
+}
+
+.log-limit {
+  stroke: #9aa0a8;
+  stroke-dasharray: 4 4;
+}
+
+.log-midnight {
+  stroke: #cdd3e0;
+}
+
+.log-line {
+  stroke: var(--text);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.log-label,
+.log-peak,
+.log-example {
+  position: absolute;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.log-example {
+  top: 14px;
+  right: 14px;
+  color: var(--muted);
+}
+
+.log-label {
+  left: 14px;
+  transform: translateY(-17px);
+  color: var(--muted);
+}
+
+/* The square sits on the reading; its text is beside it. */
+.log-peak {
+  padding-left: 12px;
+  transform: translateY(-50%);
+  color: var(--amber-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.log-peak::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  background: var(--amber-text);
+}
+
+.log-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.log-chart + .log-day {
+  border-left: 0;
 }
 
 /* ---------- Public verification page (UC010), phone-first ---------- */
@@ -682,6 +1000,54 @@ code {
   }
 }
 
+/* The login form first, then what Immutal does under it, in one column of up to 520px. */
+@media (max-width: 960px) {
+  .login {
+    --side: max(24px, calc(50% - 260px));
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .login-panel {
+    padding: 20px var(--side) 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .login-body {
+    margin: 0;
+    padding: 32px 0;
+  }
+
+  .login-about {
+    max-width: none;
+    padding: 32px var(--side) 40px;
+  }
+
+  .login-statement {
+    font-size: 20px;
+  }
+
+  .log-chart {
+    height: 170px;
+  }
+}
+
+/* Just enough room for "Pending Seal" on a 360px phone. */
+@media (max-width: 480px) {
+  .log-day {
+    padding: 10px 7px 12px;
+  }
+
+  .log-day .badge {
+    padding: 1px 6px;
+  }
+
+  .log-label {
+    left: 7px;
+  }
+}
+
 @media (max-width: 768px) {
   .shell-body {
     flex-direction: column;
@@ -698,6 +1064,10 @@ code {
 
   .sidemenu a {
     white-space: nowrap;
+  }
+
+  .sidemenu .icon {
+    display: none;
   }
 
   .content {
@@ -719,5 +1089,28 @@ code {
   .filters .field input,
   .filters .field select {
     width: 100%;
+  }
+
+  /* The user's name on the left and Log out on the right, under the company. */
+  .topbar-group:last-child:not(:first-child) {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .steps li {
+    white-space: nowrap;
+  }
+
+  .steps li:not(:last-child)::after {
+    width: 18px;
+  }
+
+  /* Only the current step keeps its name; the others keep their number. */
+  .steps li:not([aria-current="step"]) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
   }
 }

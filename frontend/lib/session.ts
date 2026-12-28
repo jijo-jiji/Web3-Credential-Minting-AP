@@ -31,7 +31,7 @@ export const getSession = cache(async (): Promise<SessionState> => {
   }
 });
 
-/** Django's CSRF token from the browser's cookie, which the Log out form must send back. */
+/** Django's CSRF token from the browser's cookie, which the log in and Log out forms must send back. */
 export async function getCsrfToken(): Promise<string> {
   return (await cookies()).get("csrftoken")?.value ?? "";
 }

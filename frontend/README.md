@@ -19,10 +19,12 @@ What works now:
 
 What is still a stand-in:
 
-- **Login.** Until the login screen (UC002) is built, Log in opens Django's own login page.
+- **Login.** The login screen takes a username and password, and Django's own session login checks
+  them. The rest of UC002 comes later: login by email, the lock after 5 failed tries, and
+  resetting a forgotten password.
 - **Cards.** Excursion cases, shipments and alerts come in FYP2, so those cards show 0.
-- **Other pages.** Every menu page except the dashboard and Import records shows "This page is
-  still to be built".
+- **Other pages.** Every menu page except the dashboard and Import records says it isn't built yet,
+  and what it will do.
 
 ## Run it
 
@@ -35,9 +37,9 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000 and select Log in. You log in on Django's login page, opened on the
-app's own address, and come back to your role's home page: the dashboard for an operator. Log
-out logs you out of Django.
+Open http://localhost:3000 and log in. You land on your role's home page: the dashboard for an
+operator. The form sends the username and password to Django's session login at
+`/api-auth/login/`, and Log out logs you out of Django.
 
 `DJANGO_API_URL` in `.env.local` says where Django runs. The browser calls `/api/v1/...` and
 `/api-auth/...` on the Next.js address, and `next.config.ts` passes them on to Django, so Django
@@ -48,8 +50,8 @@ and the dashboard shows its loading error, with Retry.
 Logging in and out, and importing, send forms to Django, so Django must trust the frontend's
 address. With `DEBUG=True` it trusts `http://localhost:3000`. If the frontend runs anywhere
 else, add its address to `CSRF_TRUSTED_ORIGINS` in the backend's `.env`, for example
-`CSRF_TRUSTED_ORIGINS=http://localhost:3001`. Without it, Django answers "CSRF verification
-failed" when you log in, and the import page says the server didn't accept the upload.
+`CSRF_TRUSTED_ORIGINS=http://localhost:3001`. Without it, the login screen and the import page
+say that the server didn't accept the login or the upload.
 
 ## Mock mode
 
@@ -114,7 +116,8 @@ The answer must look like this (the full type is `DashboardSummary` in `lib/type
 
 `last_seal` is `null` when the company has no seal yet. Its `status` is one of the seal states
 in the SRS: `Pending`, `Confirmed`, `Failed` or `No records`. `record_count` counts only the
-user's own company's records in that seal.
+user's own company's records in that seal. For a `Failed` seal it counts their records that weren't
+sealed and go into the next seal, and a company with none of those doesn't see the failure.
 
 The products filter calls `GET /api/v1/products/`, which returns `[{ "code": "HBV-01", "name": "Hepatitis B vaccine" }]`.
 
@@ -124,14 +127,15 @@ The products filter calls `GET /api/v1/products/`, which returns `[{ "code": "HB
 app/
   layout.tsx                 fonts and global styles
   page.tsx                   sends each user to their role's home page, or to Log in
-  login/page.tsx             Log in, which opens Django's login page until UC002
+  login/page.tsx             the login screen (UC002), over Django's session login
   verify/page.tsx            public record verification (UC010): no login; ?id=REC-... checks at once
   (app)/layout.tsx           app shell: top bar and side menu of the logged-in user
   (app)/dashboard/page.tsx   the dashboard page
   (app)/import/page.tsx      the Import records page (UC004)
   (app)/[...section]/        placeholder for menu pages not built yet
 components/
-  TopBar.tsx, SideMenu.tsx   the shell
+  TopBar.tsx, SideMenu.tsx   the shell; MenuIcon.tsx has the menu's icons
+  login/                     the login form, and the example log beside it
   ConfirmDialog.tsx          asks before anything that can't be undone
   StatCard.tsx               one dashboard card
   StatusBadge.tsx            status badges (amber, green, red)

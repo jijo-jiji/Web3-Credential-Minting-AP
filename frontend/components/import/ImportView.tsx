@@ -92,6 +92,7 @@ export function ImportView() {
 
   return (
     <>
+      <Steps record={importId === null ? null : current} />
       {systemError ? <Banner tone="danger">{systemError}</Banner> : null}
       {importId === null ? (
         <ChooseFile onChecked={(answer) => showImport(answer.id)} onSystemError={setSystemError} />
@@ -117,6 +118,28 @@ export function ImportView() {
         <Progress record={current} onAnother={() => showImport(null)} />
       )}
     </>
+  );
+}
+
+// ---------- The three steps, above every one of them ----------
+
+const STEPS = ["Choose a file", "Check the first rows", "Import"];
+
+/** Which steps are behind the operator and which one they're on. `record` is null before a file is checked. */
+function Steps({ record }: { record: RecordImport | null }) {
+  const done = record === null ? 0 : record.status === "Ready" ? 1 : record.status === "Done" ? 3 : 2;
+  return (
+    <ol className="steps" aria-label="Steps of an import">
+      {STEPS.map((step, index) => (
+        <li
+          key={step}
+          className={index < done ? "step-done" : undefined}
+          aria-current={index === done ? "step" : undefined}
+        >
+          <span>{step}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -171,7 +194,7 @@ function ChooseFile({
 
   return (
     <section className="panel">
-      <h2>1. Choose a file</h2>
+      <h2>Choose a file</h2>
       <p className="muted">
         The first row must name these columns: {IMPORT_COLUMNS.map((c, i) => (
           <span key={c}>
@@ -261,7 +284,7 @@ function Preview({
 
   return (
     <section className="panel">
-      <h2>2. Check the first rows</h2>
+      <h2>Check the first rows</h2>
       <p>
         <strong>{record.file_name}</strong> <span className="muted">· {formatFileSize(record.file_size)}</span>
         {record.rows_expected !== null ? (
@@ -324,7 +347,7 @@ function Progress({ record, onAnother }: { record: RecordImport; onAnother: () =
     <>
       <section className="panel">
         <h2>
-          {running ? "3. Importing" : "3. Import summary"} <StatusBadge status={record.status} />
+          {running ? "Saving the readings" : "Import summary"} <StatusBadge status={record.status} />
         </h2>
         <p>
           <strong>{record.file_name}</strong> <span className="muted">· uploaded by {record.uploaded_by}</span>

@@ -202,6 +202,66 @@ class DashboardSummaryTests(TestCase):
         )
         self.assertEqual(data["records_pending_seal"], 216)
 
+    # REQ_F303. A failed seal holds no records: they stay Pending Seal for the next seal.
+    def fail_seal(self, day):
+        return Seal.objects.create(seal_date=day, status=Seal.Status.FAILED, record_count=216)
+
+    def test_failed_seal_shows_instead_of_the_older_confirmed_one(self):
+        self.fail_seal(date(2027, 3, 2))
+        data = self.get_summary(self.coldlink_operator, date="2027-03-03").json()
+        self.assertEqual(
+            data["last_seal"],
+            {"date": "2027-03-02", "status": "Failed", "record_count": 216, "tx_url": None},
+        )
+        self.assertEqual(data["records_pending_seal"], 216)
+
+        data = self.get_summary(self.coldlink_operator, date="2027-03-03", product="HBV-01").json()
+        self.assertEqual(data["last_seal"]["status"], "Failed")
+        self.assertEqual(data["last_seal"]["record_count"], 144)
+
+        # The seal for 02/03/2027 runs after that day ends, so that day still shows the one before.
+        data = self.get_summary(self.coldlink_operator, date="2027-03-02").json()
+        self.assertEqual(data["last_seal"]["date"], "2027-03-01")
+
+    def test_failed_seal_shows_only_to_companies_with_records_waiting_for_it(self):
+        self.fail_seal(date(2027, 3, 2))
+        data = self.get_summary(self.medichill_operator, date="2027-03-03").json()
+        self.assertIsNone(data["last_seal"])
+
+        # On 03/03/2027 only MediChill has a new record, and it's their first seal. ColdLink's
+        # records were sealed before that, so MediChill's failure says nothing about them.
+        Record.objects.filter(seal__isnull=True).update(
+            seal=Seal.objects.get(seal_date=date(2027, 3, 1)), status=Record.Status.SEALED
+        )
+        medichill, product, logger = self.give_medichill_a_product_and_logger()
+        Record.objects.create(
+            company=medichill,
+            product=product,
+            logger=logger,
+            recorded_at=malaysia_time(date(2027, 3, 3), 8),
+            temperature_c=Decimal("5.0"),
+            created_at=malaysia_time(date(2027, 3, 3), 9),
+        )
+        self.fail_seal(date(2027, 3, 3))
+        medichill_seal = self.get_summary(self.medichill_operator, date="2027-03-04").json()["last_seal"]
+        coldlink_seal = self.get_summary(self.coldlink_operator, date="2027-03-04").json()["last_seal"]
+        self.assertEqual((medichill_seal["status"], medichill_seal["record_count"]), ("Failed", 1))
+        self.assertEqual((coldlink_seal["date"], coldlink_seal["status"]), ("2027-03-01", "Confirmed"))
+
+    def test_next_confirmed_seal_replaces_the_failed_one(self):
+        self.fail_seal(date(2027, 3, 2))
+        next_seal = Seal.objects.create(
+            seal_date=date(2027, 3, 3), status=Seal.Status.CONFIRMED, record_count=216
+        )
+        Record.objects.filter(seal__isnull=True).update(seal=next_seal, status=Record.Status.SEALED)
+
+        data = self.get_summary(self.coldlink_operator, date="2027-03-04").json()
+        self.assertEqual((data["last_seal"]["date"], data["last_seal"]["status"]), ("2027-03-03", "Confirmed"))
+        self.assertEqual(data["last_seal"]["record_count"], 216)
+        # Looking back at the day in between still shows what happened.
+        data = self.get_summary(self.coldlink_operator, date="2027-03-03").json()
+        self.assertEqual((data["last_seal"]["date"], data["last_seal"]["status"]), ("2027-03-02", "Failed"))
+
 
 class MalaysiaDateTests(SimpleTestCase):
     def test_today_in_malaysia_is_ahead_of_utc(self):

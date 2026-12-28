@@ -54,7 +54,8 @@ public verification page only); Scheduler (timed job that starts the daily seal)
 - `frontend/`: Next.js 16 (App Router, TypeScript, plain CSS). Pages in `app/(app)/` (dashboard,
   import) and the public `app/verify/` (UC010), their parts in `components/dashboard/` and `components/import/`. Every API call goes
   through `lib/api.ts`; `next.config.ts` passes `/api/v1/*` and `/api-auth/*` on to Django, and
-  `lib/session.ts` asks Django who is logged in. See `frontend/README.md`.
+  `lib/session.ts` asks Django who is logged in. `app/login/` is the login screen, over Django's
+  own session login at `/api-auth/login/`. See `frontend/README.md`.
 - `docs/`: use-case model (UC001 to UC023, REQ_F101 to REQ_F703, test case IDs) and SRS summary
   (REQ_NF01 to REQ_NF14, open items). Read the entries for anything you build.
 
@@ -167,7 +168,7 @@ python manage.py test; python manage.py check
 cd frontend; npm run dev       # frontend at http://localhost:3000 (npm run build to check)
 ```
 
-Open http://localhost:3000, select Log in (Django's page through the app, until UC002). Real-data demo:
+Open http://localhost:3000 and log in (username and password; the rest of UC002 is FYP2). Real-data demo:
 `seed_demo --no-readings`, then import a file. A second checkout on ports 8001 and 3001 needs
 `CSRF_TRUSTED_ORIGINS=http://localhost:3001` in its `.env`.
 
