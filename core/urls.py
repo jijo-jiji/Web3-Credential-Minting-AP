@@ -18,6 +18,8 @@ from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path
 
+from coldchain import demo_control
+
 
 def health(request):
     # Public liveness probe for the landing page. Deliberately touches no DB,
@@ -36,5 +38,11 @@ urlpatterns = [
     path('api/v1/', include('coldchain.urls')),
     # Django's session login and log out, used by the web app's login screen (UC002) and Log out
     path('api-auth/', include('rest_framework.urls')),
-    
+    # The FYP1 demo's buttons, for a superuser and only with DEBUG on (404 on a live server)
+    path('demo/', demo_control.page, name='demo-control'),
+    path('demo/connection/', demo_control.connection, name='demo-connection'),
+    path('demo/seal/', demo_control.seal, name='demo-seal'),
+    path('demo/check/', demo_control.check, name='demo-check'),
+    path('demo/tamper/<int:pk>/', demo_control.tamper, name='demo-tamper'),
+    path('demo/restore/<int:pk>/', demo_control.restore, name='demo-restore'),
 ]

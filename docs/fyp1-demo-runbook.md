@@ -7,6 +7,18 @@ Rehearsed on 26/12/2026 against ImmutalSeal on an in-memory chain, through the r
 2,880-reading logger file imported, sealed in one try, VERIFIED, then MISMATCH after a
 freezing reading was set to 4.0 °C, while an untouched reading stayed VERIFIED.
 
+## With buttons, no terminal
+
+1. Double-click `Start demo.bat` in the project folder. It opens the web app and the demo control
+   page, http://127.0.0.1:8000/demo/ (admin login). Keep its window open; press Enter in it to stop.
+2. The day before: import the file on the Import records page. Don't press Seal.
+3. On the demo day, on the demo control page: **Check connection**, **Seal**, **View on Etherscan**,
+   **Open dashboard**, then **Verify** a reading, **Change to 4.0 °C**, reload Verify, and
+   **Put original back**. **Check the whole day** also finds deleted records.
+
+The page works only with `DEBUG` on and for a superuser. Use 127.0.0.1 for it, not localhost, or its
+login replaces the web app's. The steps below are the same demo in a terminal, as a backup.
+
 ## Three things to know first
 
 - **Every date can be sealed once, forever.** Don't seal a date you need later. A rehearsal on

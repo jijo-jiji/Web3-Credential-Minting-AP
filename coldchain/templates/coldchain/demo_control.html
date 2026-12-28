@@ -1,0 +1,124 @@
+{% load humanize %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo control | Immutal</title>
+<style>
+  :root { --bg:#f4f3ee; --surface:#fff; --border:#e3e1d9; --text:#111418; --muted:#5f646c; --accent:#1d4ed8;
+    --amber-bg:#fef3c7; --amber:#854d0e; --green-bg:#dcfce7; --green:#166534; --red-bg:#fee2e2; --red:#991b1b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,"Segoe UI",sans-serif; }
+  header { background:var(--surface); border-bottom:1px solid var(--border); padding:14px 24px; display:flex; gap:16px;
+    align-items:center; flex-wrap:wrap; }
+  header b { letter-spacing:.18em; font-family:ui-monospace,Consolas,monospace; }
+  header nav { margin-left:auto; display:flex; gap:18px; }
+  main { max-width:900px; margin:0 auto; padding:24px 20px 60px; }
+  h1 { font-size:26px; margin:0 0 20px; } h2 { font-size:19px; margin:0 0 6px; }
+  section { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:20px; margin-bottom:16px;
+    scroll-margin-top:16px; }
+  p { margin:0 0 12px; } a { color:var(--accent); } .muted { color:var(--muted); } .big { font-size:30px; font-weight:600; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; } form { margin:0; }
+  button, .button { font:inherit; font-weight:600; min-height:44px; padding:9px 18px; border-radius:8px; cursor:pointer;
+    border:1px solid #8b8f96; background:#fff; color:var(--text); text-decoration:none; display:inline-block; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.danger { color:var(--red); border-color:#fca5a5; }
+  button:disabled { opacity:.55; cursor:default; } :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .badge { border-radius:99px; padding:2px 11px; font-size:14px; font-weight:600; white-space:nowrap; }
+  .amber, .warning { background:var(--amber-bg); color:var(--amber); } .green, .success { background:var(--green-bg); color:var(--green); }
+  .red, .error { background:var(--red-bg); color:var(--red); }
+  .messages { list-style:none; margin:0 0 16px; padding:0; position:sticky; top:8px; }
+  .messages li { border-radius:10px; padding:14px 18px; font-weight:600; margin-bottom:8px; box-shadow:0 2px 8px #0002; }
+  .scroll { overflow-x:auto; } table { border-collapse:collapse; width:100%; } th { text-align:left; font-size:14px; color:var(--muted); }
+  th, td { padding:9px 10px 9px 0; border-bottom:1px solid var(--border); white-space:nowrap; }
+  code { font-family:ui-monospace,Consolas,monospace; font-size:14px; overflow-wrap:anywhere; }
+  dialog { border:1px solid var(--border); border-radius:12px; padding:24px; max-width:460px; } dialog::backdrop { background:#0006; }
+</style>
+</head>
+<body>
+<header><b>IMMUTAL</b><span class="muted">Demo control</span>
+  <nav><a href="{{ app_url }}/dashboard" target="_blank">Dashboard</a><a href="{{ app_url }}/import" target="_blank">Import records</a></nav>
+</header>
+<main>
+  <h1>Demo control</h1>
+  {% if messages %}<ul class="messages" role="status">{% for message in messages %}<li class="{{ message.level_tag }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+
+  <section id="connection">
+    <h2>1. Check the connection</h2>
+    <p class="muted">Checks Ethereum Sepolia, the contract and the sealing wallet. Sends nothing.</p>
+    <form method="post" action="{% url 'demo-connection' %}">{% csrf_token %}<button data-busy="Checking…">Check connection</button></form>
+  </section>
+
+  <section id="seal">
+    <h2>2. Seal {{ day|date:"j F Y" }}</h2>
+    {% if ready %}
+      <p><span class="big">{{ ready|intcomma }}</span> readings waiting <span class="badge amber">Pending Seal</span></p>
+      {% if day_seal.status == "Confirmed" %}
+        <p class="muted">This day is already sealed, so these readings go into the next day's seal.</p>
+      {% else %}
+        {% if day_seal %}<p class="muted">The last try is {{ day_seal.status }}. {{ day_seal.error }}</p>{% endif %}
+        <button type="button" class="primary" id="open-seal">Seal {{ day|date:"j F" }}</button>
+      {% endif %}
+    {% elif day_seal.status == "Confirmed" %}
+      <p><span class="badge green">Confirmed</span> This day is sealed.</p>
+    {% else %}
+      <p>No readings are ready to seal.</p>
+    {% endif %}
+    {% if saved_today %}<p class="muted" style="margin:12px 0 0">{{ saved_today|intcomma }} saved today can be sealed tomorrow.</p>{% endif %}
+  </section>
+
+  {% if ready and day_seal.status != "Confirmed" %}
+  <dialog id="seal-dialog" aria-labelledby="seal-title">
+    <h2 id="seal-title">Seal {{ day|date:"j F Y" }}?</h2>
+    <p>This sends one real transaction for {{ ready|intcomma }} readings. It can't be undone, and this date can never be sealed again.</p>
+    <form method="post" action="{% url 'demo-seal' %}" class="row">{% csrf_token %}<input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}">
+      <button class="primary" data-busy="Sealing… about 15 seconds">Yes, seal it</button>
+      <button type="button" id="close-seal">Cancel</button></form>
+  </dialog>
+  {% endif %}
+
+  {% if seal %}
+  <section id="result">
+    <h2>3. Show the seal</h2>
+    <p><span class="big">{{ seal.seal_date|date:"d/m/Y" }}</span> <span class="badge green">Confirmed</span> {{ seal.record_count|intcomma }} records</p>
+    <p class="muted">Merkle root: <code>{{ seal.merkle_root }}</code></p>
+    <div class="row">
+      {% if tx_url %}<a class="button" href="{{ tx_url }}" target="_blank" rel="noopener">View on Etherscan</a>{% endif %}
+      <a class="button" href="{{ app_url }}/dashboard" target="_blank">Open dashboard</a>
+      <form method="post" action="{% url 'demo-check' %}">{% csrf_token %}<input type="hidden" name="day" value="{{ seal.seal_date|date:'Y-m-d' }}">
+        <button data-busy="Checking…">Check the whole day</button></form>
+    </div>
+  </section>
+
+  <section id="tamper">
+    <h2>4. Tamper with a reading</h2>
+    <p class="muted">Plays an insider who edits the database directly. Immutal's own screens never allow this.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Record</th><th>Taken</th><th>Temperature</th><th>Verify</th><th>Insider</th></tr></thead>
+      <tbody>{% for row in samples %}<tr>
+        <td><code>{{ row.code }}</code></td>
+        <td>{{ row.record.recorded_at|date:"d/m/Y H:i" }}</td>
+        <td>{{ row.record.temperature_c|floatformat:1 }} °C {% if row.changed %}<span class="badge red">Edited</span>{% endif %}</td>
+        <td><a href="{{ app_url }}/verify?id={{ row.code }}" target="_blank">Verify</a></td>
+        <td>{% if row.changed %}<form method="post" action="{% url 'demo-restore' row.record.pk %}">{% csrf_token %}<button data-busy="Restoring…">Put original back</button></form>
+          {% else %}<form method="post" action="{% url 'demo-tamper' row.record.pk %}">{% csrf_token %}<button class="danger" data-busy="Changing…">Change to {{ tampered }} °C</button></form>{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endif %}
+</main>
+<script>
+  // One press each: every button in the form is disabled while the server works.
+  document.querySelectorAll("form").forEach((form) => form.addEventListener("submit", (event) => {
+    const button = event.submitter;
+    if (button?.dataset.busy) button.textContent = button.dataset.busy;
+    form.querySelectorAll("button").forEach((each) => { each.disabled = true; });
+  }));
+  const dialog = document.getElementById("seal-dialog");
+  document.getElementById("open-seal")?.addEventListener("click", () => dialog.showModal());
+  document.getElementById("close-seal")?.addEventListener("click", () => dialog.close());
+  // Back from another page must not show buttons that are still disabled.
+  window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });
+</script>
+</body>
+</html>
