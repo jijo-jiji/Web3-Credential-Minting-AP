@@ -114,7 +114,8 @@ The answer must look like this (the full type is `DashboardSummary` in `lib/type
 
 `last_seal` is `null` when the company has no seal yet. Its `status` is one of the seal states
 in the SRS: `Pending`, `Confirmed`, `Failed` or `No records`. `record_count` counts only the
-user's own company's records in that seal.
+user's own company's records in that seal. For a `Failed` seal it counts their records that weren't
+sealed and go into the next seal, and a company with none of those doesn't see the failure.
 
 The products filter calls `GET /api/v1/products/`, which returns `[{ "code": "HBV-01", "name": "Hepatitis B vaccine" }]`.
 

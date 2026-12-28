@@ -182,6 +182,8 @@ function DashboardCards({ data, role, today }: { data: DashboardSummary; role: R
             seal ? (
               <>
                 <StatusBadge status={seal.status} /> {formatCount(seal.record_count)} records
+                {/* REQ_F303: they stay pending, so nothing is lost. */}
+                {seal.status === "Failed" ? " not sealed. They go into the next seal." : null}
               </>
             ) : (
               "No seals yet"
