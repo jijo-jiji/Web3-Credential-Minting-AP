@@ -28,7 +28,6 @@ export default async function DashboardPage() {
     <>
       <div className="page-header">
         <h1>Dashboard</h1>
-        <p className="muted">The day&apos;s work at a glance. Select a card to open its list.</p>
       </div>
       <Suspense fallback={<DashboardSkeleton />}>
         <DashboardView role={role} />

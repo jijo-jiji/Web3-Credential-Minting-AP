@@ -17,6 +17,7 @@ import {
   formatCount,
   formatDate,
   formatDateTime,
+  formatLongDate,
   formatTemperature,
   isIsoDate,
   todayInMalaysia,
@@ -85,6 +86,13 @@ export function DashboardView({ role }: { role: Role | null }) {
 
   return (
     <>
+      {/* The day in words, because the date field below follows the browser's language: in an English
+          (US) browser it shows 2 March as 03/02. */}
+      <p className="page-day">
+        {date === today ? "Today, " : ""}
+        {formatLongDate(date)}
+      </p>
+
       <DashboardFilters
         date={date}
         product={product}

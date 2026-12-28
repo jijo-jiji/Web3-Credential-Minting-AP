@@ -48,7 +48,7 @@ async function apiError(method: string, path: string, response: Response): Promi
 
 async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(path, {
-    // Sends the Django session cookie once login is built.
+    // Sends the Django session cookie.
     credentials: "include",
     headers: { Accept: "application/json" },
     cache: "no-store",
@@ -78,8 +78,7 @@ async function send<T>(method: "POST" | "DELETE", path: string): Promise<T | nul
 }
 
 /**
- * Who is logged in to Django: GET /api/v1/me/ with the browser's own cookies. Until the login
- * screen (UC002) is built, the login itself is Django's own page.
+ * Who is logged in to Django: GET /api/v1/me/ with the browser's own cookies.
  *
  * It runs on the server, once per page, so it calls Django directly at DJANGO_API_URL instead of
  * going through the /api/v1 proxy. Null when nobody is logged in, or when the account isn't
@@ -100,6 +99,34 @@ export async function getSignedInUser(cookieHeader: string): Promise<Session | n
   if (response.status === 401 || response.status === 403) return null;
   if (!response.ok) throw await apiError("GET", url, response);
   return (await response.json()) as Session;
+}
+
+const LOGIN = "/api-auth/login/";
+
+/**
+ * Logs in to Django with its own session login, which next.config.ts passes on (UC002). False
+ * when the username or password is wrong. Throws ApiError when the login couldn't be checked, or
+ * when the account isn't linked to a company yet: errorMessage() then has Django's explanation.
+ */
+export async function logIn(username: string, password: string): Promise<boolean> {
+  // Django refuses a login without its CSRF token. Opening its login page sets the cookie.
+  if (!csrfToken()) await fetch(LOGIN, { credentials: "include", cache: "no-store" });
+  const response = await fetch(LOGIN, {
+    method: "POST",
+    credentials: "include",
+    headers: { "X-CSRFToken": csrfToken() },
+    body: new URLSearchParams({ username, password }),
+    // Django answers a good login with a redirect and a bad one with its login page again, a
+    // plain 200. "manual" lets us see the redirect instead of following it.
+    redirect: "manual",
+    cache: "no-store",
+  });
+  if (response.type !== "opaqueredirect") {
+    if (response.ok) return false;
+    throw await apiError("POST", LOGIN, response);
+  }
+  await getJson<Session>("/api/v1/me/");
+  return true;
 }
 
 /** The six dashboard figures for one day, and optionally one product (REQ_F702). */

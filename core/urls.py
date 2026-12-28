@@ -34,7 +34,7 @@ urlpatterns = [
     path('api/v1/', include('credential_api.urls')), # This routes to your new file
     # Immutal's FYP endpoints: dashboard/summary/, products/, me/ and records/imports/
     path('api/v1/', include('coldchain.urls')),
-    # DRF's login page, for logging in while developing, until the login screen (UC002) exists
+    # Django's session login and log out, used by the web app's login screen (UC002) and Log out
     path('api-auth/', include('rest_framework.urls')),
     
 ]

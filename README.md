@@ -176,7 +176,7 @@ The frontend uses the Django API. To work on it without Django, set `NEXT_PUBLIC
 
 ### 3. Log in and open the dashboard
 
-1. Open http://localhost:3000 and select **Log in**. Django's login page opens on the app's address. Log in as `coldlink.operator`, with the password that `seed_demo` printed.
+1. Open http://localhost:3000 and log in as `coldlink.operator`, with the password that `seed_demo` printed.
 2. You land on the dashboard. Open http://localhost:3000/dashboard?date=2027-03-02 to see 216 records imported, 216 pending seal, and a Confirmed seal on 01/03/2027.
 
 Log in as `medichill.operator` to see a company with no data.
