@@ -1,0 +1,40 @@
+# The app's online backend, next to the prototype's own Render service, which this doesn't touch.
+# In Render: New > Blueprint, this repository, and the branch below. docs/deploy-online.md has the steps.
+services:
+  - type: web
+    name: immutal-app-api
+    runtime: python
+    plan: free
+    region: singapore
+    branch: claude/magical-pasteur-hmm43g
+    autoDeployTrigger: "off"
+    # The superuser is made once, from the DJANGO_SUPERUSER_ values. Later builds find it there already.
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput && (python manage.py createsuperuser --noinput || true)
+    # One process: an import runs in a thread of it, and its file waits on this server's own disk.
+    startCommand: gunicorn core.wsgi --workers 1 --threads 4 --timeout 120 --log-file -
+    healthCheckPath: /api/health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.12
+      - key: DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        value: admin@example.com
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+      # Enough to verify records. SEALER_PRIVATE_KEY is left out on purpose: the contract takes one
+      # seal per date, so only one server may seal, and that is the demo laptop.
+      - key: SEPOLIA_RPC_URL
+        value: https://ethereum-sepolia-rpc.publicnode.com
+      - key: SEAL_CONTRACT_ADDRESS
+        value: "0x1FD9B4f2E5759C820514889f9C90EE524240eD22"

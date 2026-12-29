@@ -104,6 +104,16 @@ DATABASES = {
     }
 }
 
+# Online, DATABASE_URL names a Postgres database, because a host such as Render deletes local files
+# (db.sqlite3 too) at every restart. Without a record's salt a sealed record can't be verified
+# again. Use the direct address, not a pooled one: Django's server-side cursors need it.
+if os.getenv('DATABASE_URL'):
+    import dj_database_url  # here, so that a laptop on db.sqlite3 doesn't need it
+
+    DATABASES['default'] = dj_database_url.parse(
+        os.environ['DATABASE_URL'], conn_max_age=600, conn_health_checks=True
+    )
+
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
