@@ -4,9 +4,9 @@ The app runs online as three parts, apart from the landing page and the prototyp
 
 | Part | Where | Set up from |
 |---|---|---|
-| Database | Any Postgres that keeps its data, such as Neon | its direct connection address |
-| Backend | Render, `immutal-app-api` | `render.yaml` |
-| Web app | Vercel | `frontend/` |
+| Database | Neon, project `immutal-app` (any Postgres that keeps its data works) | its direct connection address |
+| Backend | Render: https://immutal-app-api.onrender.com | `render.yaml` |
+| Web app | Vercel: https://immutal-app.vercel.app | `frontend/`, with `frontend/vercel.json` |
 
 Render's own free Postgres is deleted about a month after it's made, and its free servers lose their
 local files at every restart. That's why the database is separate and `DATABASE_URL` is needed.
@@ -20,7 +20,8 @@ local files at every restart. That's why the database is separate and `DATABASE_
    - `CSRF_TRUSTED_ORIGINS`: the web app's address, then the backend's (for `/admin/`), with a comma between
    - `DJANGO_SUPERUSER_USERNAME` and `DJANGO_SUPERUSER_PASSWORD`: the admin login. Remove the password after the first deploy.
 3. Vercel, in `frontend/`: set `DJANGO_API_URL` to the backend's address **before** building (the
-   address goes into the build), then deploy.
+   address goes into the build), then run `npx vercel deploy --prod`. The project isn't linked to
+   GitHub, because `main` has no `frontend/` yet: deploy again by hand after a change.
 4. Logins: add users in `/admin/` with their company and role. `seed_demo` refuses to run online,
    because its password is public.
 
