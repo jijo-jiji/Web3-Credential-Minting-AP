@@ -33,6 +33,17 @@ DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
 ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(',')
 
+# Addresses of the Next.js frontend, comma-separated. Django refuses a POST or DELETE made with
+# the session cookie (such as a record import, UC004) unless the browser page sending it is on
+# one of these addresses or on Django's own. In development the frontend runs on port 3000.
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        'CSRF_TRUSTED_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000' if DEBUG else ''
+    ).split(',')
+    if origin.strip()
+]
+
 
 # Application definition
 
@@ -43,11 +54,13 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.humanize',  # 1,697 on the demo control page
     # Third-party
     'rest_framework',
     
     # Local
     'credential_api',
+    'coldchain',  # Immutal's FYP modules: records, seals and the dashboard
 ]
 
 MIDDLEWARE = [
@@ -91,6 +104,16 @@ DATABASES = {
     }
 }
 
+# Online, DATABASE_URL names a Postgres database, because a host such as Render deletes local files
+# (db.sqlite3 too) at every restart. Without a record's salt a sealed record can't be verified
+# again. Use the direct address, not a pooled one: Django's server-side cursors need it.
+if os.getenv('DATABASE_URL'):
+    import dj_database_url  # here, so that a laptop on db.sqlite3 doesn't need it
+
+    DATABASES['default'] = dj_database_url.parse(
+        os.environ['DATABASE_URL'], conn_max_age=600, conn_health_checks=True
+    )
+
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
@@ -116,7 +139,9 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+# Malaysia time: every date in the system is a Malaysia date, and the daily seal runs at
+# 00:05 Malaysia time. The database still stores times in UTC, because USE_TZ is on.
+TIME_ZONE = 'Asia/Kuala_Lumpur'
 
 USE_I18N = True
 
@@ -128,3 +153,45 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+
+# Django REST Framework
+# The web app logs in with a Django session (SRS conventions). Each endpoint sets its own
+# permissions, so the prototype's endpoints keep working as before.
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    # REQ_NF13: the public verification page allows 30 requests a minute per IP address.
+    'DEFAULT_THROTTLE_RATES': {'verify': os.getenv('VERIFY_RATE') or '30/min'},
+    # The browser reaches Django through the Next.js proxy (frontend/next.config.ts), which adds
+    # one X-Forwarded-For entry. Set to 0 if Django is ever reached directly.
+    'NUM_PROXIES': int(os.getenv('NUM_PROXIES') or 1),
+}
+
+# After logging in at /api-auth/login/ while developing, show who is logged in.
+LOGIN_REDIRECT_URL = '/api/v1/me/'
+
+# Link to a seal's transaction: this URL followed by the transaction hash.
+# It's a setting because Sepolia may be replaced.
+EXPLORER_TX_URL = os.getenv('EXPLORER_TX_URL') or 'https://sepolia.etherscan.io/tx/'
+
+# The daily seal (UC008) and the sealing contract (contracts/README.md). Chain settings stay
+# configurable because Sepolia may be replaced. The sealer's key lives only in the server's
+# environment, never in code, the database or logs (REQ_NF05).
+SEPOLIA_RPC_URL = os.getenv('SEPOLIA_RPC_URL', '')
+SEAL_CONTRACT_ADDRESS = os.getenv('SEAL_CONTRACT_ADDRESS', '')
+SEALER_PRIVATE_KEY = os.getenv('SEALER_PRIVATE_KEY', '')
+CHAIN_ID = int(os.getenv('CHAIN_ID') or 11155111)
+# REQ_F303: a failed seal is retried up to 3 times, 10 minutes apart.
+SEAL_RETRIES = int(os.getenv('SEAL_RETRIES') or 3)
+SEAL_RETRY_DELAY_SECONDS = int(os.getenv('SEAL_RETRY_DELAY_SECONDS') or 600)
+
+# Record import (UC004). An uploaded file waits here until its import ends, and is then
+# deleted. Nothing in this folder is ever served to the browser: there is no MEDIA_URL route.
+MEDIA_ROOT = BASE_DIR / 'media'
+
+# Slow jobs, such as importing a 20 MB file (REQ_NF02), run in a background thread so the
+# request answers at once (coldchain/background.py). The tests turn this off to run them
+# straight away.
+RUN_JOBS_IN_BACKGROUND = True

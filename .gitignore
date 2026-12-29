@@ -12,10 +12,15 @@ __pycache__/
 # Credentials & secrets
 .env
 .env.*
+# Example files hold no secrets, only the names of the settings, so they are committed
+!.env.example
 google_credentials.json
 
 # Databases
 *.sqlite3
+
+# Uploaded import files (UC004), kept only while they import
+media/
 
 # Django-specific logs/cache
 *.log
@@ -26,3 +31,6 @@ local_settings.py
 Thumbs.db
 .idea/
 .vscode/
+
+# Sealing contract (contracts/): dependencies. build/ is committed: the tests deploy its bytecode
+contracts/node_modules/

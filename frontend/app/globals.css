@@ -1,0 +1,1116 @@
+/* Immutal look: warm off-white page, Geist type, one blue accent (as on immutal.xyz).
+   Status colours follow SRS 3.1: amber for pending, green for sealed or verified,
+   red for failed or mismatch. */
+
+:root {
+  --bg: #f4f3ee;
+  --surface: #ffffff;
+  --surface-hover: #fafaf7;
+  --border: #e3e1d9;
+  --field-border: #8b8f96;
+  --text: #111418;
+  --muted: #5f646c;
+  --accent: #1d4ed8;
+  --accent-soft: #e8eefc;
+
+  --amber-bg: #fef3c7;
+  --amber-text: #854d0e;
+  --amber-border: #fcd34d;
+  --green-bg: #dcfce7;
+  --green-text: #166534;
+  --red-bg: #fee2e2;
+  --red-text: #991b1b;
+  --red-border: #fca5a5;
+
+  --radius: 10px;
+  --font-sans: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--accent);
+}
+
+/* Where the keyboard is, shown the same way everywhere. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* A line icon, as tall as the text beside it and in its colour. */
+.icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- App shell ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.brand {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.topbar-company {
+  color: var(--muted);
+}
+
+.mock-pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--amber-bg);
+  color: var(--amber-text);
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.shell-body {
+  display: flex;
+  flex: 1;
+}
+
+.sidemenu {
+  width: 220px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 12px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.sidemenu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.sidemenu .icon {
+  color: var(--muted);
+}
+
+.sidemenu a[aria-current="page"] .icon {
+  color: inherit;
+}
+
+.sidemenu a:hover {
+  background: var(--surface-hover);
+}
+
+.sidemenu a[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  padding: 24px 28px 40px;
+}
+
+.page-header p,
+.page-day {
+  margin: 4px 0 0;
+}
+
+/* ---------- Buttons and form fields ---------- */
+
+.button {
+  display: inline-block;
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--surface-hover);
+}
+
+.button-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.button-primary:hover {
+  background: #1e40af;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  margin: 20px 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.field input,
+.field select {
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.field-test select {
+  border-style: dashed;
+}
+
+/* ---------- Dashboard cards ---------- */
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.card-main {
+  position: relative;
+  display: block;
+  flex: 1;
+  padding: 16px 18px;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.card-main:hover {
+  background: var(--surface-hover);
+}
+
+a.card-main:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.card-arrow {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  color: var(--field-border);
+}
+
+a.card-main:hover .card-arrow {
+  color: var(--accent);
+}
+
+.card-label {
+  padding-right: 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.card-value {
+  margin-top: 4px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.card-caption {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.card-footer {
+  padding: 10px 18px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.alert-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.skeleton {
+  color: transparent;
+  background: #ecebe5;
+  border-radius: 6px;
+}
+
+/* ---------- Badges, banners and states ---------- */
+
+.badge {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+.badge-amber {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+}
+
+.badge-green {
+  background: var(--green-bg);
+  color: var(--green-text);
+}
+
+.badge-red {
+  background: var(--red-bg);
+  color: var(--red-text);
+}
+
+.badge-gray {
+  background: #eeeeea;
+  color: var(--muted);
+}
+
+.banner {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+.banner-danger {
+  background: var(--red-bg);
+  color: var(--red-text);
+  border: 1px solid var(--red-border);
+}
+
+.banner-warning {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+  border: 1px solid var(--amber-border);
+}
+
+.guide {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.error-box {
+  padding: 40px 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.error-title {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ---------- Panels, tables and dialogs (record import, UC004) ---------- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.panel {
+  margin-top: 20px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.panel h2,
+.dialog h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.panel p {
+  margin: 0 0 12px;
+}
+
+.panel-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 4px;
+}
+
+.panel-heading h2 {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.field label {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.field input[type="file"] {
+  max-width: 100%;
+  padding: 26px 20px;
+  border: 1px dashed var(--field-border);
+  background: var(--surface-hover);
+}
+
+/* The browser's own Choose File button, made to look like the app's. */
+.field input[type="file"]::file-selector-button {
+  margin-right: 14px;
+  padding: 7px 14px;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.field input[type="file"]:enabled::file-selector-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  counter-increment: step;
+}
+
+/* The line to the next step. */
+.steps li:not(:last-child)::after {
+  content: "";
+  width: 36px;
+  height: 1px;
+  margin-left: 4px;
+  background: var(--field-border);
+}
+
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--field-border);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.steps [aria-current="step"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.steps [aria-current="step"]::before {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.steps .step-done::before {
+  content: "\2713" / "done";
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--red-text);
+}
+
+.field-error {
+  color: var(--red-text);
+  font-size: 13px;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.progress-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #ecebe5;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+
+.progress-unknown {
+  width: 30%;
+  animation: progress-slide 1.4s ease-in-out infinite;
+}
+
+@keyframes progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-unknown {
+    animation: none;
+    width: 100%;
+    opacity: 0.4;
+  }
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+}
+
+.summary > div {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.summary dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.summary dd {
+  margin: 0;
+  font-size: 13px;
+}
+
+.summary dd:first-of-type {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th,
+.table td {
+  padding: 7px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.table th {
+  background: var(--surface-hover);
+  font-weight: 600;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table .row-problem td:last-child {
+  color: var(--red-text);
+  white-space: normal;
+  min-width: 220px;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.dialog {
+  width: min(460px, calc(100vw - 32px));
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgba(17, 20, 24, 0.4);
+}
+
+.dialog-body p {
+  margin: 0 0 10px;
+}
+
+/* ---------- Login (UC002) ---------- */
+
+/* The same two parts as the app itself: a white panel on the left, the page on the right. */
+.login {
+  display: grid;
+  grid-template-columns: minmax(380px, 460px) minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.login-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 28px 44px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.login-body {
+  margin: auto 0;
+  padding: 40px 0;
+}
+
+.login-body h1 {
+  margin-bottom: 20px;
+  font-size: 30px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.login-form .banner {
+  margin: 0;
+}
+
+.login-form .field {
+  gap: 6px;
+  font-size: 14px;
+}
+
+/* 16px: an iPhone zooms the page in on any field with smaller text. */
+.login-form .field input {
+  width: 100%;
+  min-height: 46px;
+  font-size: 16px;
+}
+
+.login-form .button {
+  min-height: 46px;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.password-box {
+  position: relative;
+}
+
+.login-form .password-box input {
+  padding-right: 68px;
+}
+
+.password-box button {
+  position: absolute;
+  inset: 4px 4px 4px auto;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.password-box button:hover {
+  background: var(--accent-soft);
+}
+
+.login-help {
+  margin: 20px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.login-about {
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 760px;
+  padding: 40px 56px;
+}
+
+.login-about .muted {
+  max-width: 56ch;
+  margin: 24px 0 0;
+  font-size: 14px;
+}
+
+.login-statement {
+  max-width: 22em;
+  margin: 0 0 24px;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.4px;
+  text-wrap: balance;
+}
+
+/* The log sheet of immutal.xyz: dark outline, square corners, hard shadow. */
+.log-sheet {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--text);
+  box-shadow: 6px 6px 0 #cfccc1;
+}
+
+.log-chart {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 230px;
+}
+
+.log-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.log-range {
+  fill: var(--accent-soft);
+}
+
+.log-limit,
+.log-midnight,
+.log-line {
+  fill: none;
+  /* The chart is stretched to its box; the lines keep their own thickness. */
+  vector-effect: non-scaling-stroke;
+}
+
+.log-limit {
+  stroke: #9aa0a8;
+  stroke-dasharray: 4 4;
+}
+
+.log-midnight {
+  stroke: #cdd3e0;
+}
+
+.log-line {
+  stroke: var(--text);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.log-label,
+.log-peak,
+.log-example {
+  position: absolute;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.log-example {
+  top: 14px;
+  right: 14px;
+  color: var(--muted);
+}
+
+.log-label {
+  left: 14px;
+  transform: translateY(-17px);
+  color: var(--muted);
+}
+
+/* The square sits on the reading; its text is beside it. */
+.log-peak {
+  padding-left: 12px;
+  transform: translateY(-50%);
+  color: var(--amber-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.log-peak::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  background: var(--amber-text);
+}
+
+.log-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.log-chart + .log-day {
+  border-left: 0;
+}
+
+/* ---------- Public verification page (UC010), phone-first ---------- */
+
+.verify {
+  min-height: 100vh;
+  padding: 24px 16px 48px;
+}
+
+.verify-inner {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.verify-inner h1 {
+  margin-top: 16px;
+}
+
+.verify-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.verify-form .field {
+  flex: 1 1 240px;
+}
+
+.verify-form .field input {
+  width: 100%;
+  font-family: var(--font-mono);
+}
+
+.verify-result {
+  margin-top: 8px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left-width: 6px;
+  border-radius: var(--radius);
+}
+
+.verify-verified {
+  border-left-color: var(--green-text);
+}
+
+.verify-mismatch {
+  border-left-color: var(--red-text);
+}
+
+.verify-pending {
+  border-left-color: var(--amber-border);
+}
+
+.verify-banner {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.verify-banner p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.verify-values {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.verify-values dd,
+.verify-values dd:first-of-type {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.verify-proof dd,
+.verify-proof dd:first-of-type {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* ---------- Smaller screens (works down to 360px, REQ_NF10) ---------- */
+
+@media (max-width: 1024px) {
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The login form first, then what Immutal does under it, in one column of up to 520px. */
+@media (max-width: 960px) {
+  .login {
+    --side: max(24px, calc(50% - 260px));
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .login-panel {
+    padding: 20px var(--side) 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .login-body {
+    margin: 0;
+    padding: 32px 0;
+  }
+
+  .login-about {
+    max-width: none;
+    padding: 32px var(--side) 40px;
+  }
+
+  .login-statement {
+    font-size: 20px;
+  }
+
+  .log-chart {
+    height: 170px;
+  }
+}
+
+/* Just enough room for "Pending Seal" on a 360px phone. */
+@media (max-width: 480px) {
+  .log-day {
+    padding: 10px 7px 12px;
+  }
+
+  .log-day .badge {
+    padding: 1px 6px;
+  }
+
+  .log-label {
+    left: 7px;
+  }
+}
+
+@media (max-width: 768px) {
+  .shell-body {
+    flex-direction: column;
+  }
+
+  .sidemenu {
+    width: auto;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidemenu a {
+    white-space: nowrap;
+  }
+
+  .sidemenu .icon {
+    display: none;
+  }
+
+  .content {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary,
+  .verify-values {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filters .field,
+  .filters .field input,
+  .filters .field select {
+    width: 100%;
+  }
+
+  /* The user's name on the left and Log out on the right, under the company. */
+  .topbar-group:last-child:not(:first-child) {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .steps li {
+    white-space: nowrap;
+  }
+
+  .steps li:not(:last-child)::after {
+    width: 18px;
+  }
+
+  /* Only the current step keeps its name; the others keep their number. */
+  .steps li:not([aria-current="step"]) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
